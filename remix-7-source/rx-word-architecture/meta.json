@@ -1,0 +1,33 @@
+{
+  "slug": "rx-word-architecture",
+  "title_ko": "문장이 집이 된다 — 단어로 짓는 건축 타이포",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 12,
+  "key_at": [1.6, 4.0, 6.4, 8.6, 11.5],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "Five short lines appear one by one at the top left of an ink frame, and one word from each line leaves its sentence (a dim copy stays in the slot) and flies, syllable by syllable on a slight arc, into the frame to become a part of a building. The lime ground line drawn under the first line rises to become the top of the floor slab: 기록's syllables land in a row and a paper slab grows out around them, the letters turning to ink knock-outs, so the word is the slab. Two copies of 실패 stack vertically (실 over 패, still readable) into two paper columns, 질문 lands across their tops as the lintel and a three-sided doorway is ruled in the opening, and 선다 drops into that opening and lands on the floor with a small squash. A slow push toward the building runs from 2.4 s; LINE 01–05 counts in the rail.",
+  "how_to_use": "A five-line career or growth story where each step is built on the one before (record → failure → question → stand). Vars: line_1 … line_5, and the four structural words floor_word, pillar_word, lintel_word, stand_word (each should appear in its line: lines 2, 3, 4 and 5), rail_left.",
+  "vars": [
+    "line_1",
+    "line_2",
+    "line_3",
+    "line_4",
+    "line_5",
+    "floor_word",
+    "pillar_word",
+    "lintel_word",
+    "stand_word",
+    "rail_left"
+  ],
+  "techniques": [
+    "ref:prompt-motion-gdgtify-287ddf",
+    "word-to-structure-flight",
+    "syllable-flight",
+    "knockout-structural-members",
+    "vertical-hangul-pillars",
+    "rising-ground-line",
+    "landing-squash-settle",
+    "seek-safe-sample"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "slug": "gen-hangul-ascii",
+  "title_ko": "한글로 렌더링한 3D — 한글 ASCII → 디더 → 셰이딩 삼분할",
+  "category": "generative",
+  "size": [1080, 830],
+  "duration": 8,
+  "key_at": [1.2, 3.2, 4.8, 6.4, 7.6],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "A long square-section bar twisting about its own axis is raymarched on the CPU every frame and drawn as a 45×34 grid of Hangul glyphs — jamo and syllables ranked at load time by how much ink each puts in a cell, 2×2 supersampled so edges do not shimmer. A lime scan line sweeps in and everything right of it becomes 1-bit Bayer 4×4 dither; a second line turns the last third into smooth shading. It ends as a triptych of one twisting bar at three resolutions.",
+  "how_to_use": "A hook for 'same thing, different representation' (data → text → image, model resolution, AI rendering) or as a tech-flex B-roll. Vars: glyphs (any characters; auto-sorted by ink), rail_left, rail_right, lab_0..lab_2.",
+  "vars": ["glyphs", "rail_left", "rail_right", "lab_0", "lab_1", "lab_2"],
+  "techniques": ["ref:codrops-efecto-ascii-dither-2026-01", "cpu-raymarch-sdf", "glyph-coverage-ramp", "hangul-ascii", "bayer-ordered-dither", "scan-line-split", "seek-safe-sample"]
+}

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#paper, #ink { position: absolute; inset: 0; }
+#paper { background: var(--paper); color: var(--paper-ink); transform-origin: 540px 415px; }
+#ink { background: var(--ink); color: var(--fg-1); visibility: hidden; transform-origin: 300px 420px; }
+.layer { position: absolute; inset: 0; width: 1080px; height: 830px; overflow: visible; }
+#card { position: absolute; left: 112px; top: 168px; width: 560px; border-radius: var(--r-card);
+  background: var(--paper-1); border: 1.5px solid var(--paper-line); padding: 44px 48px 30px; }
+#kicker { margin-bottom: 18px; }
+#title { font-size: 44px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; margin-bottom: 34px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; height: 82px; padding-top: 22px;
+  border-top: 1.5px solid var(--paper-2); font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+.row b { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--paper-mute); letter-spacing: 0; }
+.mk { fill: none; stroke: var(--paper-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.note { font-family: var(--sans); font-size: 38px; font-weight: 600; letter-spacing: -0.03em; fill: var(--paper-ink);
+  stroke: var(--paper-ink); stroke-width: 1.6px; paint-order: stroke; }
+.ball { fill: var(--lime); }
+#prail-l { position: absolute; left: 56px; top: 44px; }
+#prail-r { position: absolute; right: 56px; top: 44px; }
+.big { position: absolute; left: 104px; font-size: 128px; font-weight: 600; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
+.big i { font-style: normal; display: inline-block; white-space: pre; }
+#big1 { top: 262px; color: var(--fg-3); }
+#big2 { top: 422px; }
+#anchor { display: inline-block; width: 0; height: 0; }
+#irail { position: absolute; left: 56px; right: 56px; bottom: 44px; display: flex; justify-content: space-between; }
+.imk { fill: none; stroke: var(--fg-4); stroke-width: 6; stroke-linecap: round; }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="rx-marker-notes" data-start="0" data-duration="12" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"card_kicker","type":"string","label":"card kicker (mono)","default":"WEEKLY REPORT · W42"},{"id":"card_title","type":"string","label":"card title","default":"이번 주 업무 정리"},{"id":"rows","type":"string","label":"four rows: label|value;label|value;…","default":"회의록 정리|6시간;보고서 초안|4시간;데이터 취합|3시간;최종 결정|1시간"},{"id":"note_1","type":"string","label":"marker note on row 1 (circled)","default":"AI면 10분"},{"id":"note_2","type":"string","label":"marker note on row 2 (underlined)","default":"초안도 맡기기"},{"id":"note_3","type":"string","label":"marker note on row 4 (checked)","default":"나는 판단만"},{"id":"big_1","type":"string","label":"big line 1 (ink switch)","default":"메모는 남기고"},{"id":"big_2","type":"string","label":"big line 2 — the ball lands as its period","default":"일은 AI에게"},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · MARKER NOTES"},{"id":"rail_right","type":"string","label":"rail_right","default":"PAPER → INK · ONE BALL"}]'>
+  <div id="paper">
+    <div class="t-rail" id="prail-l"></div>
+    <div class="t-rail" id="prail-r">NOTES 03</div>
+    <div id="card">
+      <div class="t-rail" id="kicker"></div>
+      <div id="title"></div>
+      <div id="rows"></div>
+    </div>
+    <svg class="layer" id="psvg" viewBox="0 0 1080 830"></svg>
+  </div>
+  <div id="ink">
+    <div class="big" id="big1"></div>
+    <div class="big" id="big2"></div>
+    <svg class="layer" id="isvg" viewBox="0 0 1080 830"></svg>
+    <div id="irail"><span class="t-rail" id="irail-l"></span><span class="t-rail" id="irail-r"></span></div>
+  </div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ card_kicker: "WEEKLY REPORT · W42", card_title: "이번 주 업무 정리",
+    rows: "회의록 정리|6시간;보고서 초안|4시간;데이터 취합|3시간;최종 결정|1시간",
+    note_1: "AI면 10분", note_2: "초안도 맡기기", note_3: "나는 판단만", big_1: "메모는 남기고", big_2: "일은 AI에게",
+    rail_left: "CHA · MARKER NOTES", rail_right: "PAPER → INK · ONE BALL" });
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  $("kicker").textContent = V.card_kicker; $("title").textContent = V.card_title;
+  $("prail-l").textContent = V.rail_left; $("irail-l").textContent = V.rail_left; $("irail-r").textContent = V.rail_right;
+  const rows = String(V.rows).split(";").slice(0, 4).map((r) => r.split("|"));
+  while (rows.length < 4) rows.push(["", ""]);
+  rows.forEach(([a, b], i) => { const r = document.createElement("div"); r.className = "row"; r.id = `row${i}`;
+    r.innerHTML = `<span></span><b></b>`; r.children[0].textContent = a; r.children[1].textContent = b || ""; $("rows").appendChild(r); });
+  const chars = (host, text) => { host.textContent = ""; return [...String(text)].map((c) => { const i = document.createElement("i"); i.textContent = c; host.appendChild(i); return i; }); };
+  const c1 = chars($("big1"), V.big_1), c2 = chars($("big2"), V.big_2);
+  const anchor = document.createElement("span"); anchor.id = "anchor"; $("big2").appendChild(anchor);
+
+  // ---- pure easing / maths (everything below is a function of t alone)
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const expoOut = (p) => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
+  const backOut = (p, s = 1.6) => { const q = p - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
+  const cubicInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const smooth = (p) => p * p * (3 - 2 * p);
+
+  // ---- hand-drawn marker paths: seeded jitter + Catmull-Rom, never random at render time
+  const toPath = (pts) => {
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const b1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], b2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${b1[0].toFixed(1)} ${b1[1].toFixed(1)} ${b2[0].toFixed(1)} ${b2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  };
+  const loop = (cx, cy, rx, ry, seed) => { // a loose loop: starts low-left, goes round once and overshoots
+    const r = CHA.rng(seed), pts = [], N = 30, a0 = Math.PI * 0.82, sweep = Math.PI * 2.28;
+    for (let i = 0; i <= N; i++) { const s = i / N, a = a0 - sweep * s, w = 1 + (r() - 0.5) * 0.05 + s * 0.08;
+      pts.push([cx + Math.cos(a) * rx * w, cy + Math.sin(a) * ry * w - s * 6]); }
+    return toPath(pts);
+  };
+  const scribble = (x0, x1, y, seed) => { // underline out and back, a little lower on the return
+    const r = CHA.rng(seed), pts = [];
+    for (let i = 0; i <= 8; i++) pts.push([x0 + (x1 - x0) * i / 8, y + Math.sin(i * 0.9) * 2 + (r() - 0.5) * 3]);
+    for (let i = 8; i >= 1; i--) pts.push([x0 + 10 + (x1 - x0 - 10) * i / 8, y + 12 + (r() - 0.5) * 3 + i * 0.4]);
+    return toPath(pts);
+  };
+  const line = (x0, y0, x1, y1, seed, bow = 0) => { const r = CHA.rng(seed), pts = [];
+    for (let i = 0; i <= 6; i++) { const s = i / 6; pts.push([x0 + (x1 - x0) * s + (r() - 0.5) * 2, y0 + (y1 - y0) * s - Math.sin(s * Math.PI) * bow + (r() - 0.5) * 2]); }
+    return toPath(pts);
+  };
+  const head = (x, y, ang, len = 20) => `M${(x - Math.cos(ang - 0.5) * len).toFixed(1)} ${(y - Math.sin(ang - 0.5) * len).toFixed(1)} L${x} ${y} L${(x - Math.cos(ang + 0.5) * len).toFixed(1)} ${(y - Math.sin(ang + 0.5) * len).toFixed(1)}`;
+
+  const fonts = Promise.all([document.fonts.load('600 128px "Pretendard"', V.big_1 + V.big_2), document.fonts.load('600 38px "Pretendard"', V.note_1 + V.note_2 + V.note_3),
+    document.fonts.load('500 32px "Pretendard"', V.rows), document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    const S = $("stage").getBoundingClientRect();
+    const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.left - S.left, y: b.top - S.top, w: b.width, h: b.height }; };
+    const lab = [0, 1, 2, 3].map((i) => box($(`row${i}`).children[0])), val = [0, 1, 2, 3].map((i) => box($(`row${i}`).children[1]));
+    const psvg = $("psvg"), isvg = $("isvg");
+    const card = box($("card"));
+    const NX = card.x + card.w + 92; // notes column
+
+    // marks: [path element, start, duration]
+    const marks = [];
+    const mark = (d, t0, dur, cls = "mk", parent = psvg) => { const p = el("path", { d, class: cls, pathLength: 1, "stroke-dasharray": "1 1" }, parent); marks.push([p, t0, dur]); return p; };
+    const r0 = lab[0], r1 = lab[1], r3 = lab[3];
+    // 1 — loose loop round row 1, arrow to note 1
+    mark(loop(r0.x + r0.w / 2 + 6, r0.y + r0.h / 2 + 2, r0.w / 2 + 34, r0.h / 2 + 18, 11), 1.0, 0.62);
+    const n1 = { x: NX + 8, y: r0.y + r0.h / 2 - 6 };
+    const EX = card.x + card.w + 10;
+    const a1 = [EX, r0.y + r0.h / 2 - 4, n1.x - 16, n1.y - 14];
+    mark(line(a1[0], a1[1], a1[2], a1[3], 21, 10), 1.55, 0.36); mark(head(a1[2], a1[3], -0.15), 1.88, 0.14);
+    // 2 — double underline under row 2, arrow to note 2
+    mark(scribble(r1.x - 6, r1.x + r1.w + 10, r1.y + r1.h + 6, 31), 2.95, 0.5);
+    const n2 = { x: NX + 8, y: r1.y + r1.h / 2 + 22 };
+    const a2 = [EX, r1.y + r1.h / 2 + 2, n2.x - 16, n2.y - 14];
+    mark(line(a2[0], a2[1], a2[2], a2[3], 41, -8), 3.38, 0.32); mark(head(a2[2], a2[3], -0.05), 3.68, 0.14);
+    // 3 — check mark beside row 4, arrow to note 3
+    const ck = { x: r3.x + r3.w + 26, y: r3.y + r3.h / 2 };
+    mark(toPath([[ck.x, ck.y - 2], [ck.x + 10, ck.y + 12], [ck.x + 36, ck.y - 22]]), 4.4, 0.3);
+    const n3 = { x: NX + 8, y: r3.y + r3.h / 2 + 8 };
+    const a3 = [EX, ck.y - 2, n3.x - 16, n3.y - 14];
+    mark(line(a3[0], a3[1], a3[2], a3[3], 51, 8), 4.72, 0.3); mark(head(a3[2], a3[3], -0.12), 5.0, 0.14);
+    // 4 — the two delegated hours get struck through
+    for (const [i, s] of [[0, 61], [1, 71]]) mark(line(val[i].x - 8, val[i].y + val[i].h * 0.56, val[i].x + val[i].w + 8, val[i].y + val[i].h * 0.5, s, 3), 5.75 + i * 0.18, 0.26);
+
+    // notes: SVG text, outline draws on, then the fill arrives
+    const notes = [[V.note_1, n1, 1.92, -4], [V.note_2, n2, 3.72, -3], [V.note_3, n3, 5.04, -4]].map(([txt, p, t0, rot]) => {
+      const tx = el("text", { x: p.x, y: p.y, class: "note", transform: `rotate(${rot} ${p.x} ${p.y})`, "stroke-dasharray": "320 320" }, psvg);
+      tx.textContent = txt; const bb = tx.getBBox();
+      return { tx, t0, x: p.x, y: p.y, w: bb.width, top: p.y - 30, rot };
+    });
+
+    // ---- the ball: hops between the notes, then off the top; in the ink scene it falls in as the period
+    const R = 19;
+    const land = (n, f) => ({ x: n.x + n.w * f, y: n.top - 2 + Math.sin(n.rot * Math.PI / 180) * n.w * f - R });
+    const L1 = land(notes[0], 0.42), L2 = land(notes[1], 0.32), L3 = land(notes[2], 0.5);
+    const big2 = $("big2"); const an = box(anchor);
+    const P = { x: an.x + R + 8, y: an.y - R - 2 }; // sits on big_2's baseline, after the last glyph
+    // segments: [t0, t1, x0, y0, x1, y1, apex, kind]   kind: hop (parabola) | fall (accelerating)
+    const SEG = [
+      [1.95, 2.42, L1.x + 120, -60, L1.x, L1.y, 0, "fall"],
+      [3.2, 3.74, L1.x, L1.y, L2.x, L2.y, 120, "hop"],
+      [4.5, 5.06, L2.x, L2.y, L3.x, L3.y, 130, "hop"],
+      [5.62, 5.98, L3.x, L3.y, L3.x - 4, L3.y, 70, "hop"],
+      [6.62, 7.36, L3.x, L3.y, L3.x - 320, -420, 260, "hop"],
+      [7.98, 8.42, P.x, -60, P.x, P.y, 0, "fall"],
+      [8.42, 8.72, P.x, P.y, P.x, P.y, 62, "hop"],
+      [8.72, 8.9, P.x, P.y, P.x, P.y, 16, "hop"],
+    ];
+    const CUT = 7.4, LANDS = [2.42, 3.74, 5.06, 5.98, 8.42, 8.72, 8.9], LIFTS = [3.2, 4.5, 5.62, 6.62, 8.42, 8.72];
+    const pos = (t) => {
+      let last = null;
+      for (const s of SEG) {
+        if (t >= s[0] && t <= s[1]) { const u = (t - s[0]) / (s[1] - s[0]);
+          if (s[7] === "fall") return [s[2] + (s[4] - s[2]) * u, s[3] + (s[5] - s[3]) * u * u, true];
+          return [s[2] + (s[4] - s[2]) * u, s[3] + (s[5] - s[3]) * u - s[6] * 4 * u * (1 - u), true]; }
+        if (t > s[1]) last = s;
+      }
+      if (!last) return [SEG[0][2], SEG[0][3], false];
+      return [last[4], last[5], last === SEG[4] ? false : true];
+    };
+    const sceneOf = (t) => (t < CUT ? 0 : 1);
+    const vel = (t) => { const a = pos(t - 0.006), b = pos(t + 0.006); return [(b[0] - a[0]) / 0.012, (b[1] - a[1]) / 0.012]; };
+    const mkBall = (parent) => { const g = el("g", {}, parent); const c = el("circle", { r: R, class: "ball" }, g); return g; };
+    const ghosts = { 0: [], 1: [] }, balls = { 0: null, 1: null };
+    for (const [sc, parent] of [[0, psvg], [1, isvg]]) { for (let k = 0; k < 4; k++) ghosts[sc].push(mkBall(parent)); balls[sc] = mkBall(parent); }
+    const GA = [0.32, 0.2, 0.11, 0.05];
+    const ballXform = (t, squashOK) => {
+      const [x, y, vis] = pos(t);
+      if (!vis) return null;
+      const [vx, vy] = vel(t), sp = Math.hypot(vx, vy);
+      // contact squash (after a landing) and anticipation (before a lift), vertical axis
+      let sq = 0;
+      if (squashOK) {
+        for (const l of LANDS) { const d = t - l; if (d >= 0 && d < 0.4) sq = Math.max(sq, 0.42 * Math.exp(-d * 13) * Math.cos(d * 30)); }
+        for (const l of LIFTS) { const d = l - t; if (d > 0 && d < 0.12) sq = Math.max(sq, 0.2 * Math.sin((1 - d / 0.12) * Math.PI * 0.5)); }
+      }
+      if (Math.abs(sq) > 0.01) { const sy = 1 - sq, sx = 1 / Math.sqrt(sy); return { x, y: y + R * (1 - sy), a: 0, sx, sy, sp }; }
+      const st = 1 + Math.min(0.55, sp / 2600); // smear along velocity
+      return { x, y, a: Math.atan2(vy, vx) * 180 / Math.PI, sx: st, sy: 1 / Math.sqrt(st), sp };
+    };
+    const put = (g, f, op) => { if (!f) { g.setAttribute("opacity", 0); return; }
+      g.setAttribute("transform", `translate(${f.x.toFixed(2)} ${f.y.toFixed(2)}) rotate(${f.a.toFixed(2)}) scale(${f.sx.toFixed(4)} ${f.sy.toFixed(4)})`); g.setAttribute("opacity", op); };
+
+    // ---- paper scene: card in, rows, camera push
+    const rowsEls = [0, 1, 2, 3].map((i) => $(`row${i}`));
+    const big1 = $("big1");
+    const draw = (t) => {
+      const sc = sceneOf(t);
+      $("paper").style.visibility = sc === 0 ? "visible" : "hidden";
+      $("ink").style.visibility = sc === 1 ? "visible" : "hidden";
+      // paper camera: slow push, never still
+      $("paper").style.transform = `scale(${(1 + 0.045 * cubicInOut(seg(t, 0, CUT))).toFixed(5)})`;
+      const cp = seg(t, 0.12, 0.9), ce = backOut(cp, 1.1);
+      $("card").style.transform = `translateY(${((1 - ce) * 120).toFixed(2)}px) rotate(${((1 - expoOut(cp)) * -3.2).toFixed(3)}deg)`;
+      $("card").style.opacity = smooth(seg(t, 0.12, 0.42));
+      $("prail-l").style.opacity = $("prail-r").style.opacity = smooth(seg(t, 0.05, 0.45));
+      rowsEls.forEach((r, i) => { const p = expoOut(seg(t, 0.5 + i * 0.08, 1.1 + i * 0.08)); r.style.opacity = p; r.style.transform = `translateY(${((1 - p) * 18).toFixed(2)}px)`; });
+      // delegated rows fade back once struck
+      for (const i of [0, 1]) { const p = smooth(seg(t, 5.95 + i * 0.18, 6.4 + i * 0.18)); rowsEls[i].children[0].style.opacity = 1 - 0.55 * p; }
+      for (const [p, t0, dur] of marks) { const q = cubicInOut(seg(t, t0, t0 + dur)); p.setAttribute("stroke-dashoffset", (1 - q).toFixed(4)); p.setAttribute("stroke-opacity", q > 0.002 ? 1 : 0); }
+      for (const n of notes) { const p = seg(t, n.t0, n.t0 + 0.55); n.tx.setAttribute("stroke-dashoffset", (320 * (1 - expoOut(p))).toFixed(2));
+        n.tx.setAttribute("fill-opacity", smooth(seg(t, n.t0 + 0.28, n.t0 + 0.6)).toFixed(3)); n.tx.setAttribute("stroke-opacity", t >= n.t0 ? 1 : 0); }
+
+      // ---- ink scene: kinetic type, the ball as the period, rail
+      const tI = t - CUT;
+      $("ink").style.transform = `scale(${(1 + 0.03 * cubicInOut(seg(t, CUT, 12))).toFixed(5)})`;
+      const kin = (cs, t0) => cs.forEach((c, i) => { const p = seg(tI, t0 + i * 0.035, t0 + i * 0.035 + 0.5), e = expoOut(p);
+        c.style.opacity = smooth(seg(tI, t0 + i * 0.035, t0 + i * 0.035 + 0.16)); c.style.transform = `translateY(${((1 - e) * 70).toFixed(2)}px) scale(${(1.12 - 0.12 * e).toFixed(4)})`; });
+      kin(c1, 0.0); kin(c2, 0.42);
+      $("irail").style.opacity = smooth(seg(t, 9.2, 9.6));
+
+      // ---- ball + onion skin (ghosts only inside the same scene, scaled by speed)
+      for (const s of [0, 1]) {
+        if (s !== sc) { put(balls[s], null); ghosts[s].forEach((g) => put(g, null)); continue; }
+        put(balls[s], ballXform(t, true), 1);
+        ghosts[s].forEach((g, k) => { const tg = t - (k + 1) * 0.034; const f = sceneOf(tg) === s ? ballXform(tg, false) : null;
+          put(g, f, f ? (GA[k] * clamp(f.sp / 900)).toFixed(3) : 0); });
+      }
+    };
+
+    // the underline under big_2 in the hold: a marker stroke in grey (the ball stays the only lime)
+    const bb2 = box(big2);
+    const ul = el("path", { d: scribble(bb2.x + 4, an.x - 6, bb2.y + bb2.h + 8, 81), class: "imk", pathLength: 1, "stroke-dasharray": "1 1" }, isvg);
+    isvg.insertBefore(ul, isvg.firstChild);
+    marks.push([ul, 9.5, 0.6]);
+
+    const tl = gsap.timeline({ paused: true });
+    CHA.sample(tl, 0, 12, (p) => draw(CHA.lerp(0, 12, p)));
+    draw(0);
+    window.__timelines["rx-marker-notes"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

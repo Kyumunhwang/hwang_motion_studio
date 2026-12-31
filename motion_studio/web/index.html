@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hwang Motion Studio · Full Studio (Plan A)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">Hwang Motion Studio</span>
+        <span class="plan-pill" data-i18n="plan_a_badge">PLAN A · FULL STUDIO</span>
+      </div>
+      <div class="tool-strip" id="tool-strip"></div>
+      <div class="nav-actions">
+        <button class="btn btn-sm" id="btn-lang-toggle" title="Toggle UI language">EN / KO</button>
+        <a class="btn btn-sm btn-outline-lime" href="/b-studio" target="_blank" rel="noopener" data-i18n="open_plan_b_core">Plan B · Core App (KO)</a>
+        <button class="btn btn-sm" id="btn-launch-streamlit" data-i18n="open_plan_b_streamlit">Plan B · Streamlit</button>
+        <a class="btn btn-sm" href="/manual" target="_blank" rel="noopener" data-i18n="btn_manual">Manual (KO)</a>
+        <button class="btn btn-sm" id="btn-open-settings" data-i18n="btn_settings">Settings</button>
+      </div>
+    </div>
+    <nav class="tabs-bar" id="tabs-bar">
+      <button class="tab-btn active" data-tab="catalog"><span data-i18n="tab_catalog">Catalog</span><span class="tab-badge" id="badge-total">0</span></button>
+      <button class="tab-btn" data-tab="studio" data-i18n="tab_studio">Studio &amp; Render</button>
+      <button class="tab-btn" data-tab="audio" data-i18n="tab_audio">Audio &amp; FFmpeg Lab</button>
+      <button class="tab-btn" data-tab="sequence" data-i18n="tab_sequence">Sequence Stitcher</button>
+      <button class="tab-btn" data-tab="ai" data-i18n="tab_ai">AI Generator</button>
+      <button class="tab-btn" data-tab="outputs"><span data-i18n="tab_outputs">Outputs &amp; Jobs</span><span class="tab-badge" id="badge-jobs">0</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: CATALOG -->
+    <section class="view-panel active" id="panel-catalog">
+      <div class="hero-band">
+        <div>
+          <span class="rail-tag">GLOBAL VIDEO PIPELINE · ZERO-INSTALL STUDIO</span>
+          <h1 data-i18n-html="hero_title">Build <em>Broadcast-Grade</em> Motion Graphics Locally.</h1>
+          <p data-i18n="hero_sub">Powered by your 73 downloaded CHA templates, HyperFrames 0.10.80, Edge TTS, Whisper, FFmpeg 9.1, and optional Gemini AI. Zero paid SaaS required.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <a class="btn btn-primary btn-sm" href="/b-studio" target="_blank" rel="noopener" data-i18n="hero_btn_b">Launch Plan B Core App (KO · 1080×830) ↗</a>
+            <button class="btn btn-secondary btn-sm" id="btn-hero-streamlit" data-i18n="hero_btn_st">Launch Plan B Streamlit App</button>
+            <a class="btn btn-secondary btn-sm" href="/manual" target="_blank" rel="noopener" data-i18n="hero_btn_manual">Read Detailed Manual (KO)</a>
+          </div>
+        </div>
+        <div class="metrics-grid" id="metrics-grid">
+          <div class="metric-box"><strong id="m-total">0</strong><span data-i18n="metric_total">Templates</span></div>
+          <div class="metric-box"><strong id="m-mp4">0</strong><span data-i18n="metric_mp4">Ready MP4s</span></div>
+          <div class="metric-box"><strong id="m-img">0</strong><span data-i18n="metric_img">Image Swaps</span></div>
+          <div class="metric-box"><strong id="m-rec">0</strong><span data-i18n="metric_rec">Recording Inputs</span></div>
+        </div>
+      </div>
+
+      <div class="recipes-strip" id="recipes-strip"></div>
+
+      <div class="filter-bar">
+        <input type="search" class="input" id="search-input" placeholder="Search slug, title, technique, prompt..." data-i18n-placeholder="search_placeholder" />
+        <select class="select" id="pack-filter" style="width:170px;">
+          <option value="all" data-i18n="pack_all">All Packs</option>
+          <option value="immersive">Immersive (61)</option>
+          <option value="remix">Remix (7)</option>
+          <option value="generative">Generative (5)</option>
+          <option value="custom">AI Custom</option>
+        </select>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="family-chips">
+          <button class="chip active" data-family="all" data-i18n="fam_all">All</button>
+          <button class="chip" data-family="screen-workflow" data-i18n="fam_screen">Screen Demo</button>
+          <button class="chip" data-family="creative-transform" data-i18n="fam_create">Creative</button>
+          <button class="chip" data-family="recording-marketing" data-i18n="fam_record">Recording</button>
+          <button class="chip" data-family="remix" data-i18n="fam_remix">Remix</button>
+          <button class="chip" data-family="generative" data-i18n="fam_gen">Generative</button>
+          <button class="chip" data-family="custom" data-i18n="fam_custom">Custom AI</button>
+        </div>
+        <button class="chip" id="btn-fav-filter" data-i18n="fam_fav">★ Favorites</button>
+      </div>
+      <p class="muted" id="catalog-count" style="margin:0 0 14px;font-size:12.5px;"></p>
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </section>
+
+    <!-- TAB 2: STUDIO & RENDER -->
+    <section class="view-panel" id="panel-studio">
+      <div class="studio-grid">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="rail-tag" id="st-meta-rail">SELECT A TEMPLATE</div>
+                <h2 class="card-title" id="st-title" style="font-size:19px;margin-top:3px;">—</h2>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm active" id="mode-live-btn" data-i18n="mode_live">Live HTML</button>
+                <button class="btn btn-sm" id="mode-mp4-btn" data-i18n="mode_mp4">Pre-rendered MP4</button>
+                <button class="btn btn-sm" id="btn-add-to-seq" data-i18n="btn_add_seq">+ Add to Sequence</button>
+              </div>
+            </div>
+
+            <div class="stage-shell" id="stage-shell">
+              <iframe id="live-iframe" class="stage-iframe-scale" title="Live HyperFrames Preview"></iframe>
+              <video id="mp4-preview" controls loop playsinline style="display:none;"></video>
+            </div>
+
+            <div class="player-bar" id="live-controls">
+              <button class="btn btn-sm btn-primary" id="btn-tl-play">▶ Play</button>
+              <button class="btn btn-sm" id="btn-tl-pause">⏸</button>
+              <button class="btn btn-sm" id="btn-tl-restart">↺</button>
+              <input type="range" id="tl-scrubber" min="0" max="10" step="0.02" value="0" />
+              <span class="mono" id="tl-time" style="font-size:12px;min-width:86px;text-align:right;">0.00 / 0.00s</span>
+            </div>
+
+            <div class="divider"></div>
+            <div class="row-2">
+              <div>
+                <div class="rail-tag" style="margin-bottom:6px;" data-i18n="lbl_what">WHAT IT DOES</div>
+                <p id="st-what" class="muted" style="margin:0;font-size:12.5px;"></p>
+                <div class="rail-tag" style="margin:12px 0 6px;" data-i18n="lbl_beats">BEATS</div>
+                <ol id="st-beats" class="beat-list"></ol>
+              </div>
+              <div>
+                <div class="card-head" style="margin-bottom:6px;">
+                  <span class="rail-tag" data-i18n="lbl_prompt_md">RECREATE PROMPT (PROMPT.MD)</span>
+                  <button class="btn btn-sm" id="btn-copy-prompt" data-i18n="btn_copy">Copy</button>
+                </div>
+                <div id="st-prompt" class="prompt-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="sec_vars">Template Variables</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm btn-outline-lime" id="btn-ai-fill-vars" data-i18n="btn_ai_fill">AI Fill</button>
+                <button class="btn btn-sm" id="btn-refresh-preview" data-i18n="btn_update_preview">Update Live Preview</button>
+              </div>
+            </div>
+            <div id="vars-form"></div>
+
+            <div id="media-swap-box" style="display:none;">
+              <div class="divider"></div>
+              <div class="rail-tag" style="margin-bottom:8px;" data-i18n="sec_media">CUSTOM MEDIA INPUT</div>
+              <div id="image-upload-field" class="field" style="display:none;">
+                <label class="field-label"><span data-i18n="lbl_custom_img">Custom Image (PNG/JPG/WebP)</span><span class="mono" id="lbl-img-name">default</span></label>
+                <input type="file" id="input-image-file" accept=".png,.jpg,.jpeg,.webp" class="input" />
+              </div>
+              <div id="recording-upload-field" class="field" style="display:none;">
+                <label class="field-label"><span data-i18n="lbl_custom_rec">Screen Recording (MP4/MOV/WebM)</span><span class="mono" id="lbl-rec-name">default</span></label>
+                <input type="file" id="input-rec-file" accept=".mp4,.mov,.webm,.m4v" class="input" />
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="rail-tag" style="margin-bottom:10px;" data-i18n="sec_render_opts">RENDER &amp; EXPORT OPTIONS</div>
+            <div class="row-3">
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_format">Format</label>
+                <select id="opt-format" class="select">
+                  <option value="native">1080×830 (Native)</option>
+                  <option value="shorts">1080×1920 (Shorts 9:16)</option>
+                  <option value="landscape">1920×1080 (YouTube 16:9)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_quality">Quality</label>
+                <select id="opt-quality" class="select">
+                  <option value="draft">draft (fast)</option>
+                  <option value="looks" selected>looks (balanced)</option>
+                  <option value="delivery">delivery (max quality)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_fps">FPS</label>
+                <select id="opt-fps" class="select">
+                  <option value="30" selected>30 fps</option>
+                  <option value="60">60 fps (smooth)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_frame_headline">Frame Headline (9:16 / 16:9)</label>
+                <input id="opt-headline" class="input" placeholder="Optional banner title" />
+              </div>
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_frame_footer">Frame Footer</label>
+                <input id="opt-footer" class="input" placeholder="e.g. @yourchannel" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" data-i18n="lbl_output_name">Output Filename (optional)</label>
+              <input id="opt-output-name" class="input" placeholder="Auto-generated if blank" />
+            </div>
+
+            <div class="divider"></div>
+            <div class="rail-tag" style="margin-bottom:10px;" data-i18n="sec_narration">OPTIONAL NARRATION &amp; SUBTITLES</div>
+            <div class="field">
+              <label class="field-label" data-i18n="lbl_tts_text">Narration Script (Edge TTS)</label>
+              <textarea id="opt-tts-text" class="textarea" placeholder="Leave empty for silent video, or enter Korean/English script..."></textarea>
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_voice">Voice</label>
+                <select id="opt-voice" class="select"></select>
+              </div>
+              <div class="field">
+                <label class="field-label" data-i18n="lbl_rate">Speech Rate</label>
+                <select id="opt-rate" class="select">
+                  <option value="-10%">-10% (calm)</option>
+                  <option value="+0%" selected>+0% (normal)</option>
+                  <option value="+10%">+10% (energetic)</option>
+                  <option value="+20%">+20% (Shorts fast)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+              <label class="check-row"><input type="checkbox" id="opt-whisper" /> <span data-i18n="chk_whisper">Refine SRT via Whisper</span></label>
+              <label class="check-row"><input type="checkbox" id="opt-burn-srt" checked /> <span data-i18n="chk_burn">Burn Subtitles</span></label>
+              <label class="check-row"><input type="checkbox" id="opt-loudnorm" checked /> <span data-i18n="chk_loudnorm">Loudnorm -14 LUFS</span></label>
+              <label class="check-row"><input type="checkbox" id="opt-run-check" checked /> <span data-i18n="chk_check">HyperFrames Check</span></label>
+              <label class="check-row"><input type="checkbox" id="opt-strict-chars" checked /> <span data-i18n="chk_strict">Strict Char Limits</span></label>
+              <label class="check-row"><input type="checkbox" id="opt-strip-brand" checked /> <span data-i18n="chk_strip_brand">Hide CHA/IMMERSIVE Labels</span></label>
+            </div>
+
+            <button class="btn btn-primary btn-lg" style="width:100%;" id="btn-render-now" data-i18n="btn_render">Render Video</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUDIO & FFMPEG LAB -->
+    <section class="view-panel" id="panel-audio">
+      <div class="row-3">
+        <div class="card">
+          <div class="card-head"><h3 class="card-title" data-i18n="lab_tts_title">Edge TTS Synthesizer</h3><span class="tag lime">FREE</span></div>
+          <div class="field">
+            <label class="field-label" data-i18n="lbl_tts_text">Script Text</label>
+            <textarea id="lab-tts-text" class="textarea" placeholder="안녕하세요. 전역 Edge TTS로 무료 나레이션을 생성합니다."></textarea>
+          </div>
+          <div class="row-2">
+            <div class="field"><label class="field-label" data-i18n="lbl_voice">Voice</label><select id="lab-tts-voice" class="select"></select></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_rate">Rate</label><input id="lab-tts-rate" class="input" value="+0%" /></div>
+          </div>
+          <div class="field"><label class="field-label" data-i18n="lbl_output_name">Stem Name</label><input id="lab-tts-stem" class="input" placeholder="narration_01" /></div>
+          <button class="btn btn-primary" style="width:100%;" id="btn-lab-tts" data-i18n="btn_gen_tts">Generate MP3 + VTT + SRT</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title" data-i18n="lab_whisper_title">Whisper Subtitle Extractor</h3><span class="tag lime">LOCAL</span></div>
+          <div class="field">
+            <label class="field-label" data-i18n="lbl_source_kind">Source Type</label>
+            <select id="lab-wh-kind" class="select">
+              <option value="audio">Generated TTS Audio</option>
+              <option value="export">Exported Video</option>
+              <option value="upload">Uploaded File</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" data-i18n="lbl_source_file">Select File</label>
+            <select id="lab-wh-file" class="select"></select>
+          </div>
+          <div class="row-3">
+            <div class="field"><label class="field-label">Model</label><select id="lab-wh-model" class="select"><option>tiny</option><option>base</option><option selected>small</option><option>medium</option></select></div>
+            <div class="field"><label class="field-label">Lang</label><select id="lab-wh-lang" class="select"><option value="ko" selected>ko</option><option value="en">en</option><option value="auto">auto</option></select></div>
+            <div class="field"><label class="field-label">Format</label><select id="lab-wh-fmt" class="select"><option value="srt" selected>srt</option><option value="vtt">vtt</option><option value="txt">txt</option></select></div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" id="btn-lab-whisper" data-i18n="btn_run_whisper">Extract Subtitles</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title" data-i18n="lab_mux_title">FFmpeg Mux &amp; Reframe</h3><span class="tag">9:16 / 16:9</span></div>
+          <div class="row-2">
+            <div class="field">
+              <label class="field-label" data-i18n="lbl_vid_src">Video Source</label>
+              <select id="lab-mux-vkind" class="select">
+                <option value="prerendered">Pre-rendered 61 MP4</option>
+                <option value="export">Studio Exports</option>
+                <option value="upload">Uploaded Video</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" data-i18n="lbl_format">Target Format</label>
+              <select id="lab-mux-format" class="select">
+                <option value="shorts" selected>1080×1920 (Shorts)</option>
+                <option value="landscape">1920×1080 (16:9)</option>
+                <option value="native">1080×830 (Native)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label class="field-label" data-i18n="lbl_video_file">Video File</label><select id="lab-mux-video" class="select"></select></div>
+          <div class="row-2">
+            <div class="field"><label class="field-label" data-i18n="lbl_audio_file">Audio (optional)</label><select id="lab-mux-audio" class="select"></select></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_srt_file">SRT (optional)</label><select id="lab-mux-srt" class="select"></select></div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label class="field-label" data-i18n="lbl_frame_headline">Headline</label><input id="lab-mux-headline" class="input" /></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_frame_footer">Footer</label><input id="lab-mux-footer" class="input" /></div>
+          </div>
+          <div style="display:flex;gap:14px;margin-bottom:12px;">
+            <label class="check-row"><input type="checkbox" id="lab-mux-burn" checked /> <span data-i18n="chk_burn">Burn SRT</span></label>
+            <label class="check-row"><input type="checkbox" id="lab-mux-loud" checked /> <span data-i18n="chk_loudnorm">Loudnorm -14</span></label>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" id="btn-lab-mux" data-i18n="btn_run_mux">Mux &amp; Export MP4</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <div class="card-head">
+          <h3 class="card-title" data-i18n="sec_audio_files">Generated Audio &amp; Subtitle Files</h3>
+          <button class="btn btn-sm" id="btn-refresh-audio" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div id="audio-files-list" class="list-compact"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SEQUENCE STITCHER -->
+    <section class="view-panel" id="panel-sequence">
+      <div class="studio-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="seq_title">Multi-Scene Timeline</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-seq-add">+ Add Template Scene</button>
+              <button class="btn btn-sm" id="btn-seq-save" data-i18n="btn_save_proj">Save Project</button>
+              <button class="btn btn-sm" id="btn-seq-clear" data-i18n="btn_clear">Clear</button>
+            </div>
+          </div>
+          <div id="seq-scenes-list"></div>
+          <p class="muted" id="seq-empty" style="text-align:center;padding:30px 0;"></p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:14px;" data-i18n="seq_settings">Sequence Export Settings</h3>
+          <div class="field"><label class="field-label" data-i18n="lbl_proj_name">Project / Filename</label><input id="seq-name" class="input" value="shorts_episode_01" /></div>
+          <div class="row-3">
+            <div class="field"><label class="field-label" data-i18n="lbl_format">Format</label><select id="seq-format" class="select"><option value="shorts" selected>1080×1920</option><option value="landscape">1920×1080</option><option value="native">1080×830</option></select></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_quality">Quality</label><select id="seq-quality" class="select"><option value="draft">draft</option><option value="looks" selected>looks</option><option value="delivery">delivery</option></select></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_fps">FPS</label><select id="seq-fps" class="select"><option value="30" selected>30</option><option value="60">60</option></select></div>
+          </div>
+          <div class="field"><label class="field-label" data-i18n="lbl_frame_headline">Top Headline</label><input id="seq-headline" class="input" placeholder="AI 모션그래픽 자동 제작" /></div>
+          <div class="field"><label class="field-label" data-i18n="lbl_frame_footer">Footer Text</label><input id="seq-footer" class="input" placeholder="Made with Hwang Motion Studio" /></div>
+          <div class="field"><label class="field-label" data-i18n="lbl_voice">Default TTS Voice</label><select id="seq-voice" class="select"></select></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+            <label class="check-row"><input type="checkbox" id="seq-burn" checked /> <span data-i18n="chk_burn">Burn Subtitles</span></label>
+            <label class="check-row"><input type="checkbox" id="seq-whisper" /> <span data-i18n="chk_whisper">Refine via Whisper</span></label>
+            <label class="check-row"><input type="checkbox" id="seq-loud" checked /> <span data-i18n="chk_loudnorm">Loudnorm -14 LUFS</span></label>
+          </div>
+          <button class="btn btn-primary btn-lg" style="width:100%;" id="btn-seq-render" data-i18n="btn_seq_render">Stitch &amp; Render Sequence</button>
+
+          <div class="divider"></div>
+          <div class="rail-tag" style="margin-bottom:8px;" data-i18n="lbl_saved_projects">SAVED PROJECTS</div>
+          <div id="saved-projects-list" class="list-compact"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: AI GENERATOR -->
+    <section class="view-panel" id="panel-ai">
+      <div class="row-2">
+        <div class="card">
+          <div class="card-head"><h3 class="card-title" data-i18n="ai_sb_title">AI Storyboard Planner (Gemini)</h3><span class="tag lime">FREE TIER OK</span></div>
+          <p class="muted" style="margin:0 0 12px;font-size:12.5px;" data-i18n="ai_sb_desc">Paste your topic or script. Gemini picks templates from your 73 local assets, writes narration splits, and maps variables.</p>
+          <div class="field"><label class="field-label" data-i18n="lbl_ai_script">Topic / Script</label><textarea id="ai-sb-script" class="textarea" style="min-height:130px;" placeholder="예: AI로 3분 만에 유튜브 쇼츠 모션그래픽 만드는 3단계 워크플로우 설명 영상"></textarea></div>
+          <div class="row-2">
+            <div class="field"><label class="field-label" data-i18n="lbl_scene_cnt">Scene Count</label><input id="ai-sb-count" class="input" type="number" min="1" max="8" value="3" /></div>
+            <div class="field"><label class="field-label">Gemini Model</label><input id="ai-sb-model" class="input" value="gemini-2.5-flash" /></div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" id="btn-ai-storyboard" data-i18n="btn_ai_sb">Generate Storyboard Plan</button>
+          <div id="ai-sb-result" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 class="card-title" data-i18n="ai_gen_title">Generate Custom HyperFrames Template</h3><span class="tag lime">NEW PIECE</span></div>
+          <p class="muted" style="margin:0 0 12px;font-size:12.5px;" data-i18n="ai_gen_desc">Creates a deterministic CHA Volt Lime HTML/GSAP piece inside custom_pieces/ so it appears immediately in your Catalog.</p>
+          <div class="row-2">
+            <div class="field"><label class="field-label">Slug</label><input id="ai-gen-slug" class="input" placeholder="custom-kpi-bounce" /></div>
+            <div class="field"><label class="field-label" data-i18n="lbl_title_ko">Korean Title</label><input id="ai-gen-title" class="input" placeholder="매출 3배 성장 카운터" /></div>
+          </div>
+          <div class="field"><label class="field-label" data-i18n="lbl_duration">Duration (s)</label><input id="ai-gen-dur" class="input" type="number" min="3" max="20" step="0.5" value="8" /></div>
+          <div class="field"><label class="field-label" data-i18n="lbl_brief">Design Brief / Motion Prompt</label><textarea id="ai-gen-prompt" class="textarea" style="min-height:110px;" placeholder="차콜 배경에 0에서 300%까지 스프링으로 튀어 오르는 큰 숫자와 라임 언더라인 막대 그래프가 나타나는 8초 모션"></textarea></div>
+          <button class="btn btn-primary" style="width:100%;" id="btn-ai-generate" data-i18n="btn_ai_gen">Generate &amp; Register Template</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: OUTPUTS & JOBS -->
+    <section class="view-panel" id="panel-outputs">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-head">
+          <h3 class="card-title" data-i18n="sec_jobs">Background Jobs &amp; Logs</h3>
+          <button class="btn btn-sm" id="btn-refresh-jobs" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div id="jobs-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title" data-i18n="sec_exports">Exported MP4 Gallery</h3>
+          <button class="btn btn-sm" id="btn-refresh-exports" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div class="exports-grid" id="exports-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS & PLAN B MODAL -->
+  <dialog class="modal" id="settings-modal">
+    <div class="modal-head">
+      <h3 class="card-title" data-i18n="settings_title">Studio Settings &amp; Plan A / B Apps</h3>
+      <button class="btn btn-sm" id="btn-close-settings">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label"><span>GEMINI_API_KEY</span><span class="mono" id="key-status">not configured</span></label>
+        <input id="set-gemini-key" type="password" class="input" placeholder="Paste Google AI Studio key (optional — free tier works)" />
+      </div>
+      <div class="row-2">
+        <div class="field"><label class="field-label">Gemini Model</label><input id="set-gemini-model" class="input" value="gemini-2.5-flash" /></div>
+        <div class="field"><label class="field-label" data-i18n="lbl_voice">Default Voice</label><select id="set-voice" class="select"></select></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-primary" id="btn-save-settings" data-i18n="btn_save">Save Settings</button>
+      </div>
+      <div class="divider"></div>
+      <div class="rail-tag" style="margin-bottom:10px;">PLAN B LAUNCHERS</div>
+      <div class="plan-compare-grid">
+        <div class="card" style="padding:14px;">
+          <strong>Plan B · Core Studio (KO)</strong>
+          <p class="muted" style="font-size:12px;margin:6px 0 10px;">한국어 UI + 단일 클립 1080×830 전용 + TTS/Whisper/FFmpeg 간편 앱. 추가 설치 없음.</p>
+          <a class="btn btn-outline-lime btn-sm" href="/b-studio" target="_blank" rel="noopener">Open /b-studio ↗</a>
+        </div>
+        <div class="card" style="padding:14px;">
+          <strong>Plan B · Streamlit App (EN)</strong>
+          <p class="muted" style="font-size:12px;margin:6px 0 10px;">Python Streamlit 기반 단일 스택 앱 (<code>motion_studio/streamlit_app.py</code>).</p>
+          <button class="btn btn-secondary btn-sm" id="btn-modal-streamlit">Launch Streamlit</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- STREAMLIT INSTALL MODAL -->
+  <dialog class="modal" id="streamlit-modal">
+    <div class="modal-head">
+      <h3 class="card-title">Plan B · Streamlit Launcher</h3>
+      <button class="btn btn-sm" id="btn-close-st">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="st-modal-msg" class="muted" style="margin-top:0;"></p>
+      <div class="code-block" id="st-modal-cmd">pip install streamlit</div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn btn-primary btn-sm" id="btn-copy-st-cmd">Copy Install Command</button>
+        <a class="btn btn-outline-lime btn-sm" href="/b-studio" target="_blank" rel="noopener">Use Zero-Install Plan B (/b-studio) ↗</a>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-container" id="toasts"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

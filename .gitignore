@@ -1,0 +1,24 @@
+# Pre-rendered catalog MP4s (81 MB — not needed; live HTML + HyperFrames render replace them)
+immersive-61-mp4/
+
+# Runtime artifacts, exports, temp builds, uploads, and local state
+motion_studio/exports/
+motion_studio/workspace/
+motion_studio/uploads/
+motion_studio/data/
+motion_studio/custom_pieces/*
+!motion_studio/custom_pieces/.gitkeep
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python / OS / IDE
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#rail-l { position: absolute; left: 56px; top: 44px; }
+#rail-r { position: absolute; right: 56px; top: 44px; }
+#cap { position: absolute; left: 56px; right: 56px; bottom: 40px; display: flex; justify-content: space-between; align-items: baseline; }
+#cap-l { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; color: var(--fg-1); }
+#world { position: absolute; left: 0; top: 0; width: 1080px; height: 830px; transform-origin: 540px 410px; }
+#m { position: absolute; left: 0; top: 0; overflow: hidden; }
+#m .st { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+.lab { font-weight: 600; font-size: 30px; letter-spacing: -0.02em; color: var(--paper-ink); white-space: nowrap; }
+#knob { position: absolute; top: 8px; height: 76px; border-radius: 38px; background: var(--paper-1); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18); }
+#tg-lab { position: absolute; font-size: 26px; font-weight: 500; color: var(--fg-2); white-space: nowrap; }
+#sl-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--lime); }
+#sl-knob { position: absolute; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--paper-1);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
+#sl-read { position: absolute; font-family: var(--mono); font-size: 21px; font-weight: 500; color: var(--fg-1); background: var(--ink-4);
+  padding: 6px 12px; border-radius: 10px; white-space: nowrap; }
+#tabs { position: absolute; inset: 0; }
+#tab-ind { position: absolute; top: 8px; height: 72px; border-radius: 36px; background: var(--ink); }
+.tab { position: absolute; top: 0; height: 88px; width: 180px; display: flex; align-items: center; justify-content: center; font-size: 28px;
+  font-weight: 500; }
+#ch { position: absolute; inset: 0; }
+#ch-k { position: absolute; left: 40px; top: 34px; }
+#ch-n { position: absolute; left: 38px; top: 66px; font-size: 64px; font-weight: 600; letter-spacing: -0.04em; color: var(--paper-ink);
+  font-variant-numeric: tabular-nums; }
+#ch-svg { position: absolute; left: 0; top: 0; }
+#ch-tip { position: absolute; font-size: 21px; font-weight: 500; color: var(--fg-1); background: var(--ink); padding: 6px 12px; border-radius: 10px;
+  white-space: nowrap; }
+#k { position: absolute; inset: 0; }
+#k-key { position: absolute; left: 26px; top: 26px; height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--paper-line);
+  font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--paper-mute); display: flex; align-items: center; }
+#k-q { position: absolute; left: 100px; top: 26px; height: 48px; display: flex; align-items: center; font-size: 30px; font-weight: 500;
+  color: var(--paper-ink); white-space: nowrap; }
+#k-caret { display: inline-block; width: 3px; height: 32px; margin-left: 3px; background: var(--paper-ink); }
+.k-row { position: absolute; left: 14px; right: 14px; height: 58px; border-radius: 14px; display: flex; align-items: center; padding: 0 18px;
+  font-size: 26px; font-weight: 500; color: var(--paper-body); white-space: nowrap; }
+.k-row b { margin-left: auto; font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--paper-mute); }
+#k-sel { position: absolute; left: 14px; right: 14px; height: 58px; border-radius: 14px; background: var(--paper-2); }
+#to-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--lime); margin-right: 18px; flex: none; }
+#to-t { font-size: 28px; font-weight: 500; color: var(--fg-1); white-space: nowrap; }
+#ring { position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid var(--fg-1); opacity: 0; }
+#cursor { transform-origin: 4px 3px; }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="rx-morph-ui" data-start="0" data-duration="12" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"button","type":"string","label":"button label (start and end)","default":"실행하기"},{"id":"toggle","type":"string","label":"toggle label","default":"자동 실행"},{"id":"meter","type":"string","label":"slider readout word","default":"사용량"},{"id":"tabs","type":"string","label":"three tab labels, separated by ·","default":"일간·주간·월간"},{"id":"chart","type":"string","label":"chart card label","default":"완료한 작업"},{"id":"query","type":"string","label":"command palette query","default":"보고서 저장"},{"id":"toast","type":"string","label":"toast message","default":"보고서를 저장했어요"},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · ONE SHAPE, NEVER CUT"},{"id":"caption","type":"string","label":"caption","default":"버튼 하나가 일의 흐름이 됩니다"},{"id":"cap_right","type":"string","label":"cap_right","default":"SPRING · 10 STATES"}]'>
+  <div id="world">
+    <div id="m">
+      <div class="st" id="s-btn"><span class="lab" id="btn-t"></span></div>
+      <div class="st" id="s-load"><svg width="84" height="84" viewBox="0 0 84 84"><circle id="ld" cx="42" cy="42" r="22" fill="none" stroke="var(--paper-ink)" stroke-width="5" stroke-linecap="round" stroke-dasharray="48 200" /></svg></div>
+      <div class="st" id="s-chk"><svg width="100" height="100" viewBox="0 0 100 100"><path id="ck" d="M30 52 L44 66 L71 36" fill="none" stroke="var(--lime-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="64" stroke-dashoffset="64" /></svg></div>
+      <div class="st" id="s-tg"><div id="knob"></div></div>
+      <div class="st" id="s-sl"><div id="sl-fill"></div><div id="sl-knob"></div></div>
+      <div class="st" id="s-tab"><div id="tabs"><div id="tab-ind"></div></div></div>
+      <div class="st" id="s-ch"><div id="ch"><span class="t-rail" id="ch-k"></span><span id="ch-n">0</span>
+        <svg id="ch-svg" width="640" height="400"><path id="ch-grid" d="" fill="none" stroke="var(--paper-line)" stroke-width="1.5" /><path id="ch-l" d="" fill="none" stroke="var(--paper-ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><circle id="ch-d" r="9" fill="var(--lime)" stroke="var(--paper-ink)" stroke-width="3" /></svg>
+        <span id="ch-tip"></span></div></div>
+      <div class="st" id="s-k"><div id="k"><div id="k-sel"></div><span id="k-key">⌘K</span><span id="k-q"><span id="k-qt"></span><i id="k-caret"></i></span>
+        <div class="k-row" id="k-r1"><span id="k-r1t"></span><b>↵</b></div><div class="k-row" id="k-r2"><span id="k-r2t"></span><b>⌘S</b></div></div></div>
+      <div class="st" id="s-to"><i id="to-dot"></i><span id="to-t"></span></div>
+    </div>
+    <span id="tg-lab"></span>
+    <span id="sl-read"></span>
+    <div id="ring"></div>
+  </div>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+  <div id="cap"><span id="cap-l"></span><span class="t-rail" id="cap-r"></span></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ button: "실행하기", toggle: "자동 실행", meter: "사용량", tabs: "일간·주간·월간", chart: "완료한 작업", query: "보고서 저장",
+    toast: "보고서를 저장했어요", rail_left: "CHA · ONE SHAPE, NEVER CUT", caption: "버튼 하나가 일의 흐름이 됩니다", cap_right: "SPRING · 10 STATES" });
+  const $ = (id) => document.getElementById(id);
+  $("btn-t").textContent = V.button; $("tg-lab").textContent = V.toggle; $("ch-k").textContent = V.chart;
+  $("to-t").textContent = V.toast; $("rail-l").textContent = V.rail_left; $("cap-l").textContent = V.caption; $("cap-r").textContent = V.cap_right;
+  $("k-r1t").textContent = V.query; $("k-r2t").textContent = `${V.query} — 새 이름으로`;
+  $("stage").insertAdjacentHTML("beforeend", CHA.cursor("cursor"));
+  const TABS = String(V.tabs).split("·").map((s) => s.trim()).concat(["", "", ""]).slice(0, 3);
+  TABS.forEach((s, i) => { const d = document.createElement("div"); d.className = "tab"; d.id = `tab${i}`; d.style.left = `${i * 180}px`; d.textContent = s; $("tabs").appendChild(d); });
+
+  // ---- closed-form springs: a value whose target changes many times is the sum of one step response per change,
+  // so every frame is a pure function of t (no state carried between frames)
+  const step = (tau, f = 2.0, z = 0.78) => {
+    if (tau <= 0) return 0;
+    const w = 2 * Math.PI * f, wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z * w / wd) * Math.sin(wd * tau));
+  };
+  const spr = (keys, t, f, z) => { let v = keys[0][1]; for (let i = 1; i < keys.length; i++) v += (keys[i][1] - keys[i - 1][1]) * step(t - keys[i][0], f, z); return v; };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+  // ---- the ten states: when the shape retargets, and its size, corner, colour and the camera zoom that makes it fill the frame
+  const CX = 540, CY = 410;
+  //           t      w    h    r    lime dark zoom
+  const S = [[0.0, 260, 84, 42, 0, 0, 1.75], [1.0, 84, 84, 42, 0, 0, 1.9], [1.85, 100, 100, 50, 1, 0, 1.9], [2.75, 176, 92, 46, 0, 0, 1.7],
+    [4.15, 600, 26, 13, 0, 0, 1.25], [5.85, 540, 88, 44, 0, 0, 1.35], [7.15, 640, 400, 30, 0, 0, 1.0], [8.75, 680, 100, 28, 0, 0, 1.12],
+    [10.0, 560, 92, 46, 0, 1, 1.3], [11.0, 260, 84, 42, 0, 0, 1.75]];
+  const names = ["버튼", "로딩", "완료", "토글", "슬라이더", "탭", "차트", "명령", "알림", "버튼"];
+  const col = (k) => S.map((s) => [s[0], s[k]]);
+  const KW = col(1), KH = col(2), KR = col(3), KD = col(5), KZ = col(6);
+  const KL = [[0, 0], [1.85, 1], [2.75, 0], [3.3, 1], [4.15, 0]];  // the check is lime; the toggle turns lime when switched on
+  const ids = ["s-btn", "s-load", "s-chk", "s-tg", "s-sl", "s-tab", "s-ch", "s-k", "s-to", "s-btn"];
+  const rgb = (n) => { const h = CHA.token(n).replace("#", ""); const v = Number.parseInt(h, 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const mix = (a, b, p) => a.map((x, i) => x + (b[i] - x) * p);
+
+  // ---- the cursor: [time, x, y, held]; a click is a short hold
+  const C = [[0, 760, 640, 0], [0.75, 560, 428, 0], [0.86, 560, 428, 1], [0.98, 560, 428, 0], [1.6, 700, 560, 0], [3.0, 584, 432, 0], [3.12, 584, 432, 1],
+    [3.26, 584, 432, 0], [4.45, 405, 424, 0], [4.6, 405, 424, 1], [5.35, 734, 424, 1], [5.5, 734, 424, 0], [6.15, 548, 432, 0], [6.25, 548, 432, 1],
+    [6.36, 548, 432, 0], [6.72, 724, 432, 0], [6.82, 724, 432, 1], [6.93, 724, 432, 0], [7.9, 520, 470, 0], [8.5, 760, 360, 0], [9.0, 880, 640, 0],
+    [10.6, 880, 640, 0], [11.4, 560, 428, 0], [12, 562, 430, 0]];
+  const cur = (t) => {
+    let i = 0; while (i < C.length - 2 && t >= C[i + 1][0]) i++;
+    const a = C[i], b = C[i + 1], p = ease((t - a[0]) / (b[0] - a[0]));
+    return { x: a[1] + (b[1] - a[1]) * p, y: a[2] + (b[2] - a[2]) * p, held: t >= b[0] ? b[3] : a[3] };
+  };
+  const CLICKS = [0.86, 3.12, 4.6, 6.25, 6.82];
+
+  // ---- content cross-fades: each state's layer enters with a short un-blur after the shape starts moving, leaves before the next
+  const vis = (i, t) => {
+    let j = i + 1; while (j < S.length && ids[j] === ids[i]) j++;
+    const a = S[i][0] + 0.12, b = j < S.length ? S[j][0] : 99;
+    const enter = clamp((t - a) / 0.22), leave = 1 - clamp((t - (b - 0.06)) / 0.14);
+    return i > 0 && ids[i - 1] === ids[i] ? (t < S[i][0] ? 0 : leave) : Math.min(enter, leave);
+  };
+  const W = $("m"), world = $("world");
+  const query = Array.from(String(V.query));
+
+  function render(t) {
+    const w = spr(KW, t), h = spr(KH, t), r = spr(KR, t), L = clamp(spr(KL, t, 4.5, 0.95)), D = clamp(spr(KD, t, 3.5, 0.95)), z = spr(KZ, t, 1.4, 0.9);
+    const base = mix(mix(rgb("--paper"), rgb("--lime"), L), rgb("--ink-3"), D);
+    W.style.width = `${w}px`; W.style.height = `${h}px`; W.style.borderRadius = `${Math.min(r, h / 2, w / 2)}px`;
+    W.style.transform = `translate(${CX - w / 2}px, ${CY - h / 2}px)`;
+    W.style.background = `rgb(${base.map(Math.round).join(",")})`;
+    W.style.boxShadow = D > 0.5 ? "none" : "0 18px 40px rgba(0,0,0,0.35)";
+    world.style.transform = `scale(${z})`;
+    // state layers
+    const op = {};
+    for (let i = 0; i < S.length; i++) op[ids[i]] = Math.max(op[ids[i]] || 0, vis(i, t));
+    if (t < 0.12) op["s-btn"] = 1;
+    for (const id of new Set(ids)) { const o = op[id] || 0; const el = $(id); el.style.opacity = o; el.style.filter = o < 1 ? `blur(${(1 - o) * 8}px)` : "none"; }
+    // loader + check
+    $("ld").setAttribute("transform", `rotate(${t * 520} 42 42)`);
+    $("ck").setAttribute("stroke-dashoffset", 64 * (1 - ease((t - 2.0) / 0.4)));
+    // toggle: the knob's leading edge rides a faster spring than its trailing edge, so it stretches as it travels
+    const on = [[0, 0], [3.16, 1]];
+    const le = spr(on, t, 3.4, 0.8), te = spr(on, t, 2.0, 0.8);
+    const left = 8 + 84 * Math.min(le, te), right = 8 + 76 + 84 * Math.max(le, te);
+    $("knob").style.left = `${left + (w - 176) / 2}px`; $("knob").style.width = `${right - left}px`;
+    const tl2 = $("tg-lab"); const tgo = op["s-tg"] || 0;
+    tl2.style.opacity = tgo; tl2.style.transform = `translate(${CX + w / 2 + 22}px, ${CY - 18}px)`;
+    // slider: while the cursor holds the knob, the value is the cursor's position; on release it springs from wherever it was
+    const c = cur(t);
+    const held = t >= 4.6 && t < 5.35;
+    const fromCursor = clamp((c.x - (CX - 300)) / 600);
+    const val = t < 4.6 ? 0.28 : held ? fromCursor : fromCursor + (0.75 - fromCursor) * step(t - 5.35, 2.2, 0.7);
+    const sv = clamp(val, 0, 1);
+    $("sl-fill").style.width = `${sv * w}px`; $("sl-knob").style.left = `${sv * w}px`;
+    const sr = $("sl-read"); const slo = op["s-sl"] || 0;
+    sr.textContent = `${V.meter} ${Math.round(sv * 100)}%`;
+    sr.style.opacity = slo * clamp((t - 4.5) / 0.2); sr.style.transform = `translate(${CX - w / 2 + sv * w - 60}px, ${CY - 78}px)`;
+    // tabs: the indicator's two edges ride different springs (the leading edge stretches ahead)
+    const tk = [[0, 0], [6.25, 1], [6.82, 2]];
+    const a1 = spr(tk, t, 3.2, 0.82), a2 = spr(tk, t, 1.9, 0.82);
+    const ox = (w - 540) / 2;
+    $("tab-ind").style.left = `${ox + 8 + 180 * Math.min(a1, a2)}px`; $("tab-ind").style.width = `${164 + 180 * Math.abs(a1 - a2)}px`;
+    for (let i = 0; i < 3; i++) {
+      const el = $(`tab${i}`); el.style.left = `${ox + i * 180}px`;
+      const near = 1 - clamp(Math.abs(a1 - i) * 1.4);
+      const fg = mix(rgb("--paper-mute"), rgb("--paper"), near);
+      el.style.color = `rgb(${fg.map(Math.round).join(",")})`;
+    }
+    // chart: draws itself, the number counts, a tooltip follows the cursor's x
+    const pts = [[60, 330], [130, 300], [200, 312], [270, 250], [340, 262], [410, 196], [480, 170], [550, 120], [590, 104]];
+    const dp = ease((t - 7.35) / 0.9);
+    let len = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
+    let rem = len * dp, d = `M${pts[0][0]} ${pts[0][1]}`, end = pts[0];
+    for (let i = 1; i < pts.length && rem > 0; i++) {
+      const k = Math.min(1, rem / seg[i - 1]); end = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k];
+      d += ` L${end[0].toFixed(1)} ${end[1].toFixed(1)}`; rem -= seg[i - 1];
+    }
+    const gx = (w - 640) / 2, gy = (h - 400) / 2;
+    $("ch").style.transform = `translate(${gx}px, ${gy}px)`;
+    $("ch-grid").setAttribute("d", [150, 230, 310].map((y) => `M40 ${y} H600`).join(" "));
+    $("ch-l").setAttribute("d", d);
+    $("ch-d").setAttribute("cx", end[0]); $("ch-d").setAttribute("cy", end[1]); $("ch-d").setAttribute("r", dp > 0.02 ? 9 : 0);
+    $("ch-n").textContent = String(Math.round(128 * dp));
+    const hx = clamp((c.x - (CX - 320)) / 640) * 640, hp = clamp((hx - 60) / 530);
+    let hy = pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (hx <= pts[i][0]) { const k = (hx - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); hy = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * clamp(k); break; }
+    const tip = $("ch-tip"); tip.textContent = `${Math.round(128 * hp)}건`;
+    tip.style.opacity = clamp((t - 7.9) / 0.15) * (1 - clamp((t - 8.55) / 0.15));
+    tip.style.transform = `translate(${hx - 30}px, ${hy - 56}px)`;
+    // command palette: grows to show results, the query types in, Enter
+    const kh = h;
+    const n = Math.floor(clamp((t - 8.95) / 0.6) * query.length);
+    $("k-qt").textContent = query.slice(0, n).join("");
+    $("k-caret").style.opacity = (Math.floor(t * 2.5) % 2 === 0 || n < query.length) ? 1 : 0;
+    const rows = clamp((kh - 100) / 130);
+    $("k-r1").style.top = "100px"; $("k-r2").style.top = "160px";
+    $("k-r1").style.opacity = rows; $("k-r2").style.opacity = rows * 0.85;
+    $("k-sel").style.top = "100px"; $("k-sel").style.opacity = rows * clamp((t - 9.55) / 0.12);
+    // click ring + cursor
+    let ring = 0, rs = 1;
+    for (const ct of CLICKS) if (t >= ct && t < ct + 0.4) { const p = (t - ct) / 0.4; ring = 1 - p; rs = 0.6 + p * 1.1; }
+    const rg = $("ring"); rg.style.opacity = ring * 0.8; rg.style.transform = `translate(${c.x}px, ${c.y}px) scale(${rs})`;
+    const cz = z, cx = 540 + (c.x - 540) * cz, cy = 410 + (c.y - 410) * cz;
+    $("cursor").style.transform = `translate(${cx - 4}px, ${cy - 3}px) scale(${c.held ? 0.88 : 1})`;
+    $("cursor").style.opacity = clamp(t / 0.2) * (1 - clamp((t - 11.75) / 0.25));
+  }
+  // the command palette shape grows for its result rows (second size key inside the state)
+  S.splice(8, 0, [9.3, 680, 230, 28, 0, 0, 1.0]);
+  KW.splice(0, KW.length, ...col(1)); KH.splice(0, KH.length, ...col(2)); KR.splice(0, KR.length, ...col(3)); KD.splice(0, KD.length, ...col(5)); KZ.splice(0, KZ.length, ...col(6));
+  ids.splice(8, 0, "s-k");
+
+  const fonts = Promise.all([document.fonts.load('600 30px "Pretendard"', V.button), document.fonts.load('500 28px "Pretendard"', V.toast + V.query + V.tabs),
+    document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r", "#cap"], { opacity: 0 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    tl.fromTo("#cap", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out", immediateRender: false }, 11.15);
+    CHA.sample(tl, 0, 12, (p) => {
+      const t = p * 12; render(t);
+      let i = 0; while (i < S.length - 1 && t >= S[i + 1][0]) i++;
+      const k = i <= 7 ? i : i - 1;
+      $("rail-r").textContent = `${String(k + 1).padStart(2, "0")} / 10 · ${names[k]}`;
+    });
+    render(0);
+    window.__timelines["rx-morph-ui"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

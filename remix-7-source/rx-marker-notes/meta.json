@@ -1,0 +1,35 @@
+{
+  "slug": "rx-marker-notes",
+  "title_ko": "마커 메모와 튀는 공 — 종이에서 잉크로",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 12,
+  "key_at": [0.9, 2.5, 4.0, 5.3, 6.4, 8.6, 11.0],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "On paper a weekly-report card rises in with a small overshoot and its four rows settle in. Hand-drawn marker strokes draw on with stroke-dashoffset (seeded jittered paths): a loose loop round row 1, a double underline under row 2, a check beside row 4, each with an arrow to a Korean note whose outline writes on before its fill arrives. A lime ball falls in and hops from note to note with squash on contact, anticipation before each lift, a smear stretched along its velocity and a four-ghost onion skin; the delegated hours are struck through and dim. At 7.4 s a hard cut to ink: two huge lines arrive letter by letter and the ball falls in as the period of the second, bounces twice and rests; a grey marker underline and a mono rail close the hold. Everything, including the ball, is computed from t alone.",
+  "how_to_use": "A hook or explainer beat about handing routine work to AI and keeping the judgement — or any 'here is what I would mark up' moment. Vars: card_kicker, card_title, rows (four label|value pairs separated by ;), note_1..note_3 (short, ≤ 7 syllables), big_1, big_2 (the ball becomes its period), rail_left, rail_right.",
+  "vars": [
+    "card_kicker",
+    "card_title",
+    "rows",
+    "note_1",
+    "note_2",
+    "note_3",
+    "big_1",
+    "big_2",
+    "rail_left",
+    "rail_right"
+  ],
+  "techniques": [
+    "ref:prompt-motion-ik-builds-b8bdcf",
+    "marker-draw-on-stroke-dashoffset",
+    "seeded-hand-jitter-paths",
+    "svg-text-outline-write-on",
+    "squash-stretch-contact",
+    "velocity-smear",
+    "onion-skin-ghosts",
+    "hard-light-dark-switch",
+    "ball-as-period",
+    "seek-safe-sample"
+  ]
+}

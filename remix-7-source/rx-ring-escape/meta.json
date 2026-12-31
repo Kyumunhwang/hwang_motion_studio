@@ -1,0 +1,21 @@
+{
+  "slug": "rx-ring-escape",
+  "title_ko": "링 12개 탈출 — 결정론적 물리 시뮬레이션",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 12,
+  "key_at": [0.6, 2.4, 5.2, 8.0, 11.4],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "Twelve thin concentric rings on ink, each with a 69° gap and spinning in alternating directions. A lime ball under gravity bounces inside the innermost ring; when it meets a ring at its gap it breaks through, the ring shatters into arcs that fly out and fall, and a lime ripple marks the break. The counter rail counts down 남은 링 12 → 0. The run is a real 480 Hz simulation from seed 35 (all twelve rings fall between 1.7 s and 9.7 s), computed once and looked up by t, so every frame is reproducible. The question headline gives way to a payoff caption at 10.2 s.",
+  "how_to_use": "A hook that makes people watch to the end: a list of obstacles, steps or tasks cleared one by one, persistence, 'can it be done?'. Vars: headline, counter (prefix of the live count), rail_right, caption, cap_right. Changing the seed changes the run, so it stays fixed at 35.",
+  "vars": ["headline", "counter", "rail_right", "caption", "cap_right"],
+  "techniques": [
+    "ref:prompt-motion-kantamk-61f410",
+    "fixed-step-physics",
+    "precomputed-trajectory-lookup",
+    "rotating-gap-collision",
+    "shatter-fragments",
+    "seeded-deterministic-sim",
+    "seek-safe-sample"
+  ]
+}

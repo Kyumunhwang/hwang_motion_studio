@@ -1,0 +1,16 @@
+CHA remix motion pack — 7 sources (2026-10-16)
+
+Seven motion pieces from prompt-motion.com (a public gallery of Claude-made motion videos) re-made in the CHA style. Only
+the idea and the technique are borrowed; the layout, copy, colours and code are new. The entry that inspired each piece is
+named in its meta.json ("techniques": "ref:prompt-motion-<entry>", https://prompt-motion.com/<entry>).
+
+Each folder is one HyperFrames composition: index.html (the whole piece), prompt.md (the recreate prompt) and
+meta.json (what it does, its variables). brand/ holds the shared CSS, GSAP, the CHA helper and the fonts.
+
+Copy brand/ into a piece folder, then preview or render it:
+  npx -y hyperframes@0.8.105 preview rx-morph-ui
+  npx -y hyperframes@0.8.105 render rx-morph-ui --quality looks --fps 30 -o rx-morph-ui.mp4
+
+Change the words with the data-composition-variables defaults in index.html (or --variables-file).
+Every frame is computed from the time t alone (springs in closed form, simulations replayed from a fixed seed).
+Fonts: Pretendard and Geist (SIL Open Font License). GSAP: standard GreenSock license.

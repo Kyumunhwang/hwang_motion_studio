@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#cv { position: absolute; inset: 0; width: 1080px; height: 830px; display: block; }
+#rail-l { position: absolute; left: 56px; top: 44px; }
+#rail-r { position: absolute; right: 56px; top: 44px; }
+#head { position: absolute; left: 0; right: 0; top: 84px; text-align: center; font-size: 46px; font-weight: 600; letter-spacing: -0.035em; color: var(--fg-1); }
+#cap { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-size: 54px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg-1); }
+#cap-r { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="rx-ring-escape" data-start="0" data-duration="12" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"headline","type":"string","label":"headline (question over the rings)","default":"12개, 다 뚫을 수 있을까?"},{"id":"counter","type":"string","label":"counter prefix (the live count follows)","default":"남은 링"},{"id":"rail_right","type":"string","label":"rail_right","default":"SEED 35 · 480 HZ · NO KEYFRAMES"},{"id":"caption","type":"string","label":"payoff caption","default":"하나씩 뚫으면 됩니다"},{"id":"cap_right","type":"string","label":"cap_right","default":"EVERY BOUNCE IS SIMULATED"}]'>
+  <canvas id="cv" width="1080" height="830"></canvas>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+  <div id="head"></div>
+  <div id="cap"></div>
+  <div class="t-rail" id="cap-r"></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ headline: "12개, 다 뚫을 수 있을까?", counter: "남은 링", rail_right: "SEED 35 · 480 HZ · NO KEYFRAMES",
+    caption: "하나씩 뚫으면 됩니다", cap_right: "EVERY BOUNCE IS SIMULATED" });
+  const $ = (id) => document.getElementById(id);
+  $("rail-r").textContent = V.rail_right; $("head").textContent = V.headline;
+  $("cap").textContent = V.caption; $("cap-r").textContent = V.cap_right;
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const W = 1080, H = 830, CX = 540, CY = 486;
+
+  // ---- the whole simulation, computed once from a fixed seed (every frame is a lookup by t: seek-safe)
+  const N = 12, R0 = 66, DR = 22, BR = 9, G = 1100, HZ = 480, DT = 1 / HZ, GAP = 1.2, T0 = 0.8, TS = 11.2;
+  const rnd = CHA.rng(35);
+  const rings = [];
+  for (let i = 0; i < N; i++) rings.push({ r: R0 + i * DR, w: (i % 2 ? -1 : 1) * (2.2 + 0.6 * rnd()), ph: rnd() * Math.PI * 2, out: Infinity });
+  const steps = Math.ceil(TS * HZ), PX = new Float32Array(steps + 1), PY = new Float32Array(steps + 1);
+  {
+    let x = 0, y = -10, vx = (rnd() - 0.5) * 500, vy = -100, a = 0, t = 0;
+    PX[0] = x; PY[0] = y;
+    for (let s = 1; s <= steps; s++) {
+      vy += G * DT; x += vx * DT; y += vy * DT; t += DT;
+      if (a < N) {
+        const R = rings[a], d = Math.hypot(x, y);
+        if (d + BR >= R.r) {
+          let dd = Math.atan2(y, x) - (R.ph + R.w * t); dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+          if (Math.abs(dd) < GAP / 2 - BR / R.r) { R.out = t; R.ox = x; R.oy = y; a++; }
+          else {
+            const nx = x / d, ny = y / d, vn = vx * nx + vy * ny;
+            if (vn > 0) { vx -= 2 * vn * nx; vy -= 2 * vn * ny; }
+            x = nx * (R.r - BR - 0.01); y = ny * (R.r - BR - 0.01);
+            const sp = Math.hypot(vx, vy), need = Math.sqrt(Math.max(0, 2 * G * (R.r * 1.2 + y)));
+            if (sp < need) { vx *= need / sp; vy *= need / sp; }
+          }
+        }
+      }
+      PX[s] = x; PY[s] = y;
+    }
+  }
+  const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+  function draw(t) {
+    const st = t - T0, s = Math.max(0, Math.min(steps, Math.floor(st * HZ)));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = CHA.token("--ink"); ctx.fillRect(0, 0, W, H);
+    // a slow push on the empty field once the last ring is gone, so the ending never stands still
+    const z = 1 + 0.06 * Math.max(0, Math.min(1, (t - 9.6) / 2.4));
+    ctx.setTransform(z, 0, 0, z, CX * (1 - z), CY * (1 - z));
+    const intro = ease((t - 0.1) / 0.9);
+    let left = N;
+    ctx.lineCap = "round";
+    for (let i = 0; i < N; i++) {
+      const R = rings[i];
+      const ts = Math.max(0, st), gc = R.ph + R.w * ts;
+      if (st >= R.out) {
+        left--;
+        // shatter: arc fragments fly outward and fall, fading over 1.1 s
+        const k = st - R.out;
+        if (k < 1.1) {
+          const gco = R.ph + R.w * R.out, n = 22, span = (Math.PI * 2 - GAP) / n;
+          ctx.lineWidth = 2.5;
+          for (let j = 0; j < n; j++) {
+            const a0 = gco + GAP / 2 + j * span, am = a0 + span / 2;
+            const v = 90 + 160 * hash(i, j), dx = Math.cos(am) * v * k, dy = Math.sin(am) * v * k + 520 * k * k;
+            ctx.strokeStyle = CHA.rgba("--fg-1", 0.85 * (1 - k / 1.1));
+            ctx.save(); ctx.translate(CX + Math.cos(am) * R.r + dx, CY + Math.sin(am) * R.r + dy);
+            ctx.rotate((hash(j, i) - 0.5) * 6 * k);
+            ctx.beginPath(); ctx.arc(-Math.cos(am) * R.r, -Math.sin(am) * R.r, R.r, a0 + 0.02, a0 + span - 0.02); ctx.stroke(); ctx.restore();
+          }
+        }
+        continue;
+      }
+      const active = rings.findIndex((q) => !(st >= q.out)) === i;
+      const grow = ease((t - 0.1 - i * 0.04) / 0.7);
+      ctx.lineWidth = active ? 3 : 2;
+      ctx.strokeStyle = CHA.rgba("--fg-1", (active ? 0.95 : 0.26) * intro);
+      ctx.beginPath(); ctx.arc(CX, CY, R.r * (0.6 + 0.4 * grow), gc + GAP / 2, gc + Math.PI * 2 - GAP / 2); ctx.stroke();
+    }
+    // payoff: the whole run's path, traced back in once every ring is gone
+    const pr = ease((t - 9.9) / 1.4);
+    if (pr > 0) {
+      const end = Math.floor(steps * Math.min(1, (9.85 - T0) / TS) * pr);
+      ctx.strokeStyle = CHA.rgba("--fg-1", 0.13); ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.moveTo(CX + PX[0], CY + PY[0]);
+      for (let j = 4; j <= end; j += 4) ctx.lineTo(CX + PX[j], CY + PY[j]);
+      ctx.stroke();
+    }
+    // the ball: the frame's one lime signal, with a short fading trail
+    if (t > 0.5) {
+      const ba = ease((t - 0.5) / 0.3);
+      for (let k = 36; k >= 1; k--) {
+        const j = Math.max(0, s - k * 3);
+        ctx.fillStyle = CHA.rgba("--lime", 0.28 * (1 - k / 37) * ba);
+        ctx.beginPath(); ctx.arc(CX + PX[j], CY + PY[j], BR * (1 - k / 60), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = CHA.rgba("--lime", ba);
+      ctx.beginPath(); ctx.arc(CX + PX[s], CY + PY[s], BR, 0, Math.PI * 2); ctx.fill();
+      // a lime ripple where the ball breaks through
+      for (const R of rings) {
+        const k = st - R.out;
+        if (k >= 0 && k < 0.45) {
+          ctx.strokeStyle = CHA.rgba("--lime", 0.7 * (1 - k / 0.45)); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(CX + R.ox, CY + R.oy, BR + 60 * ease(k / 0.45), 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+    $("rail-l").textContent = `${V.counter} ${String(left).padStart(2, "0")} / ${N}`;
+  }
+
+  const fonts = Promise.all([document.fonts.load('600 46px "Pretendard"', V.headline + V.caption),
+    document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r", "#cap-r"], { opacity: 0 });
+    gsap.set("#head", { opacity: 0, y: -14 });
+    gsap.set("#cap", { opacity: 0, y: 18 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    tl.to("#head", { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, 0.15);
+    tl.to("#head", { opacity: 0, y: -10, duration: 0.4, ease: "power2.in" }, 9.95);
+    tl.to("#cap", { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 10.15);
+    tl.to("#cap-r", { opacity: 1, duration: 0.5, ease: "power2.out" }, 10.4);
+    CHA.sample(tl, 0, 12, (p) => draw(CHA.lerp(0, 12, p)));
+    draw(0);
+    window.__timelines["rx-ring-escape"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

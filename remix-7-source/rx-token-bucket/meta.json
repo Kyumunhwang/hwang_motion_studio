@@ -1,0 +1,20 @@
+{
+  "slug": "rx-token-bucket",
+  "title_ko": "왜 '한도 도달'이 뜰까 — 토큰 버킷 시뮬레이션",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 12,
+  "key_at": [2.0, 4.3, 6.6, 8.2, 11.0],
+  "uses": ["shorts", "longform", "web"],
+  "what": "A token-bucket rate limiter run live on ink (example values: capacity 10, refilled at 2 a second). Lime tokens sit in ten slots and the top slot refills continuously; each accepted request pulls a token out to the right. Four phases with their own headline: steady traffic the refill keeps up with, a 16-request burst that empties the bucket, 4 requests a second against 2 of refill (half refused, struck through), then calm and recovery. A request log scrolls newest-first with 처리/거절 and tokens left, a big counter, and a graph of the level over 12 s with request ticks (refused in the status red). The run is replayed from a fixed request list, so every frame is a pure function of t.",
+  "how_to_use": "Explaining usage limits, rate limits or why an AI tool says 'limit reached'; any 'capacity vs. refill rate' idea (energy, budget, attention). Keep the rail's 예시 값 unless you show a service's real numbers. Vars: phase1–phase4 headlines, unit (what a request is called), rail_left, rail_right.",
+  "vars": ["phase1", "phase2", "phase3", "phase4", "unit", "rail_left", "rail_right"],
+  "techniques": [
+    "ref:prompt-motion-parkerrex-1a54fe",
+    "token-bucket-replay",
+    "continuous-refill-partial-slot",
+    "newest-first-log-slide",
+    "live-level-graph",
+    "seek-safe-sample"
+  ]
+}

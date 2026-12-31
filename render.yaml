@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: hwang-motion-studio
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: INSTALL_WHISPER
+        value: "0"
+      - key: HOST
+        value: "0.0.0.0"

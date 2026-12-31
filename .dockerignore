@@ -1,0 +1,13 @@
+.git
+.gitignore
+immersive-61-mp4
+motion_studio/exports
+motion_studio/workspace
+motion_studio/uploads
+motion_studio/data
+**/__pycache__
+**/*.pyc
+*.bat
+*.log
+.env
+.env.*

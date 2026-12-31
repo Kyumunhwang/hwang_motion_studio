@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#cv { position: absolute; inset: 0; width: 1080px; height: 830px; display: block; }
+#rail-l { position: absolute; left: 56px; top: 44px; }
+#rail-r { position: absolute; right: 56px; top: 44px; }
+#cap { position: absolute; left: 56px; right: 56px; bottom: 40px; display: flex; justify-content: space-between; align-items: baseline; }
+#cap-l { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; color: var(--fg-1); }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="gen-coral-type" data-start="0" data-duration="8" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"word","type":"string","label":"word the coral grows inside (1–3 syllables)","default":"성장"},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · REACTION–DIFFUSION"},{"id":"rail_right","type":"string","label":"rail_right","default":"GRAY–SCOTT · F .0545 · K .062"},{"id":"caption","type":"string","label":"caption","default":"매일 조금씩, 모양은 스스로 자랍니다"},{"id":"cap_right","type":"string","label":"cap_right","default":"NO KEYFRAMES · ONE RULE"}]'>
+  <canvas id="cv" width="1080" height="830"></canvas>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+  <div id="cap"><span id="cap-l"></span><span class="t-rail" id="cap-r"></span></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ word: "성장", rail_left: "CHA · REACTION–DIFFUSION", rail_right: "GRAY–SCOTT · F .0545 · K .062",
+    caption: "매일 조금씩, 모양은 스스로 자랍니다", cap_right: "NO KEYFRAMES · ONE RULE" });
+  const $ = (id) => document.getElementById(id);
+  $("rail-l").textContent = V.rail_left; $("rail-r").textContent = V.rail_right;
+  $("cap-l").textContent = V.caption; $("cap-r").textContent = V.cap_right;
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const W = 1080, H = 830;
+  // brand colours come from the tokens (any brand pack re-skins the canvas too)
+  const RGB = (name) => { const h = CHA.token(name).replace("#", ""); const n = Number.parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+  // ---- the letterform mask, at full resolution, cropped to the word's bounding box (the simulation grid)
+  const word = String(V.word).slice(0, 3);
+  let FS = 420, GX = 0, GY = 0, GW = 2, GH = 2, mask = new Float32Array(4);
+  function buildMask() {
+    const m = document.createElement("canvas"); m.width = W; m.height = H;
+    const g = m.getContext("2d", { willReadFrequently: true });
+    g.font = `600 ${FS}px Pretendard`;
+    const tw = g.measureText(word).width;
+    if (tw > 920) { FS = Math.floor(FS * 920 / tw); g.font = `600 ${FS}px Pretendard`; }
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#fff"; g.fillText(word, W / 2, H / 2 + 6);
+    const d = g.getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 8) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    GX = Math.max(0, x0 - 8); GY = Math.max(0, y0 - 8); GW = Math.min(W, x1 + 9) - GX; GH = Math.min(H, y1 + 9) - GY;
+    mask = new Float32Array(GW * GH);
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) mask[y * GW + x] = d[((y + GY) * W + x + GX) * 4 + 3] / 255;
+  }
+
+  // ---- Gray–Scott (Karl Sims' formulation): A + 2B → 3B, feed A, kill B
+  const DA = 1.0, DB = 0.5, F = 0.0545, K = 0.062, KOUT = 0.11, IPS = 720, T0 = 0.6; // iterations per second
+  let A, B, A2, B2, KMAP;
+  let iter = -1;
+  function reset() {
+    if (!A || A.length !== GW * GH) {
+      A = new Float32Array(GW * GH); B = new Float32Array(GW * GH); A2 = new Float32Array(GW * GH); B2 = new Float32Array(GW * GH);
+      KMAP = new Float32Array(GW * GH);
+    }
+    A.fill(1); B.fill(0);
+    for (let i = 0; i < KMAP.length; i++) KMAP[i] = K + (KOUT - K) * (1 - Math.min(1, mask[i] * 1.6));
+    // seeds: a few points inside the strokes, chosen by a fixed seed
+    const rnd = CHA.rng(4242), inside = [];
+    for (let i = 0; i < mask.length; i += 7) if (mask[i] > 0.95) inside.push(i);
+    for (let s = 0; s < 36; s++) {
+      const c = inside[Math.floor(rnd() * inside.length)], cx = c % GW, cy = (c / GW) | 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const j = (cy + dy) * GW + cx + dx;
+        if (j >= 0 && j < B.length && mask[j] > 0.5) { B[j] = 1; A[j] = 0.2; }
+      }
+    }
+    iter = 0;
+  }
+  function stepRD() {
+    for (let y = 1; y < GH - 1; y++) {
+      const o = y * GW;
+      for (let x = 1; x < GW - 1; x++) {
+        const i = o + x, a = A[i], b = B[i];
+        const la = -a + 0.2 * (A[i - 1] + A[i + 1] + A[i - GW] + A[i + GW]) + 0.05 * (A[i - GW - 1] + A[i - GW + 1] + A[i + GW - 1] + A[i + GW + 1]);
+        const lb = -b + 0.2 * (B[i - 1] + B[i + 1] + B[i - GW] + B[i + GW]) + 0.05 * (B[i - GW - 1] + B[i - GW + 1] + B[i + GW - 1] + B[i + GW + 1]);
+        const r = a * b * b;
+        A2[i] = a + DA * la - r + F * (1 - a);
+        B2[i] = b + DB * lb + r - (KMAP[i] + F) * b;
+      }
+    }
+    let t = A; A = A2; A2 = t; t = B; B = B2; B2 = t;
+    iter++;
+  }
+  // exact state checkpoints every 240 iterations: a backward seek restores the nearest one instead of replaying from 0
+  const CK = 240, saved = new Map();
+  function advanceTo(n) {
+    if (iter < 0 || n < iter) {
+      let best = -1;
+      for (const k of saved.keys()) if (k <= n && k > best) best = k;
+      if (best < 0) reset();
+      else { const [sa, sb] = saved.get(best); A.set(sa); B.set(sb); iter = best; }
+    }
+    while (iter < n) {
+      stepRD();
+      if (iter % CK === 0 && !saved.has(iter)) saved.set(iter, [A.slice(), B.slice()]);
+    }
+  }
+
+  let off, octx, img;
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function draw(t) {
+    advanceTo(Math.max(0, Math.floor((t - T0) * IPS)));
+    if (!off) { off = document.createElement("canvas"); off.width = GW; off.height = GH; octx = off.getContext("2d"); img = octx.createImageData(GW, GH); }
+    const ink = RGB("--ink"), fg = RGB("--fg-1"), lm = RGB("--lime");
+    const d = img.data;
+    for (let i = 0, p = 0; i < B.length; i++, p += 4) {
+      // B concentration → lime coral; the letters' faint body shows where it will grow
+      const c = smooth(0.14, 0.3, B[i]), body = mask[i] * 0.07;
+      for (let k = 0; k < 3; k++) d[p + k] = ink[k] + (lm[k] - ink[k]) * c + (fg[k] - ink[k]) * body * (1 - c);
+      d[p + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.fillStyle = CHA.token("--ink"); ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = smooth(0, 0.6, t); ctx.drawImage(off, GX, GY); ctx.globalAlpha = 1;
+  }
+
+  const fonts = Promise.all([document.fonts.load('600 400px "Pretendard"', word), document.fonts.load('500 30px "Pretendard"', V.caption),
+    document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    buildMask();
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r"], { opacity: 0 });
+    gsap.set("#cap", { opacity: 0, y: 14 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    tl.to("#cap", { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 5.8);
+    CHA.sample(tl, 0, 8, (p) => draw(CHA.lerp(0, 8, p)));
+    draw(0);
+    window.__timelines["gen-coral-type"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

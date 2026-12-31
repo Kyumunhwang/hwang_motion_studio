@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#cv { position: absolute; inset: 0; width: 1080px; height: 830px; display: block; }
+#rail-l { position: absolute; left: 56px; top: 44px; }
+#rail-r { position: absolute; right: 56px; top: 44px; }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="rx-token-bucket" data-start="0" data-duration="12" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"phase1","type":"string","label":"phase 1 headline (steady)","default":"평소엔 충전이 소비를 따라잡고"},{"id":"phase2","type":"string","label":"phase 2 headline (burst)","default":"한꺼번에 몰리면 통이 바닥나고"},{"id":"phase3","type":"string","label":"phase 3 headline (empty)","default":"빈 통이면 채워질 때까지 거절"},{"id":"phase4","type":"string","label":"phase 4 headline (recovery)","default":"한도 = 통의 크기 + 채워지는 속도"},{"id":"unit","type":"string","label":"what a request is called in the log","default":"요청"},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · TOKEN BUCKET"},{"id":"rail_right","type":"string","label":"rail_right","default":"용량 10 · 초당 2개 충전 · 예시 값"}]'>
+  <canvas id="cv" width="1080" height="830"></canvas>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ phase1: "평소엔 충전이 소비를 따라잡고", phase2: "한꺼번에 몰리면 통이 바닥나고", phase3: "빈 통이면 채워질 때까지 거절",
+    phase4: "한도 = 통의 크기 + 채워지는 속도", unit: "요청", rail_left: "CHA · TOKEN BUCKET", rail_right: "용량 10 · 초당 2개 충전 · 예시 값" });
+  const $ = (id) => document.getElementById(id);
+  $("rail-l").textContent = V.rail_left; $("rail-r").textContent = V.rail_right;
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const W = 1080, H = 830, DUR = 12;
+  const tok = (n) => CHA.token(n), rgba = (n, a) => CHA.rgba(n, a);
+
+  // ---- the bucket: capacity 10, refilled continuously at 2 tokens a second; a request takes one whole token or is refused
+  const CAP = 10, RATE = 2;
+  const REQ = [];
+  for (let t = 0.5; t < 3.1; t += 0.5) REQ.push(t);              // steady: 2 a second, refill keeps up
+  for (let i = 0; i < 16; i++) REQ.push(3.3 + i * 0.085);         // burst: 16 in 1.4 s
+  for (let t = 4.9; t < 8.6; t += 0.25) REQ.push(t);              // pressure: 4 a second against 2 a second of refill
+  for (let t = 9.2; t < 12; t += 0.9) REQ.push(t);                // calm: the bucket recovers
+  // replay once at load: every event and the level right after it (the whole run is a pure function of these)
+  const EV = [];
+  let level = CAP, last = 0;
+  for (const t of REQ) {
+    level = Math.min(CAP, level + (t - last) * RATE); last = t;
+    const ok = level >= 1; if (ok) level -= 1;
+    EV.push({ t, ok, after: level, n: EV.length + 1 });
+  }
+  const levelAt = (t) => {
+    let lv = CAP, lt = 0;
+    for (const e of EV) { if (e.t > t) break; lv = e.after; lt = e.t; }
+    return Math.min(CAP, lv + (t - lt) * RATE);
+  };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const eo = (x) => 1 - Math.pow(1 - clamp(x), 3);
+
+  const PH = [[0, V.phase1], [3.25, V.phase2], [6.0, V.phase3], [9.0, V.phase4]];
+  const BX = 72, BY = 212, BW = 168, SLOT = 30, GAP = 6, BH = CAP * (SLOT + GAP) + GAP;   // bucket
+  const LX = 560, LY = 214, ROW = 40;                                                      // log
+  const GX = 72, GY = 640, GW = 936, GH = 120;                                             // graph
+
+  function draw(t) {
+    ctx.fillStyle = tok("--ink"); ctx.fillRect(0, 0, W, H);
+    const intro = eo(t / 0.5);
+    ctx.globalAlpha = intro;
+
+    // headline: the phase sentence, swapped with a short rise
+    let pi = 0; while (pi < PH.length - 1 && t >= PH[pi + 1][0]) pi++;
+    const since = t - PH[pi][0], rise = eo(since / 0.45);
+    ctx.font = '600 40px "Pretendard"'; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = rgba("--fg-1", rise); ctx.fillText(PH[pi][1], 56, 142 + (1 - rise) * 18);
+    if (pi > 0 && since < 0.25) { ctx.fillStyle = rgba("--fg-1", 1 - since / 0.25); ctx.fillText(PH[pi - 1][1], 56, 142 - since * 60); }
+
+    // bucket: ten slots, the top one fills continuously as tokens drip back in
+    const lv = levelAt(t);
+    ctx.strokeStyle = tok("--line-3"); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(BX, BY, BW, BH, 14); ctx.stroke();
+    for (let i = 0; i < CAP; i++) {
+      const y = BY + BH - GAP - (i + 1) * (SLOT + GAP) + GAP;
+      ctx.fillStyle = tok("--ink-3"); ctx.beginPath(); ctx.roundRect(BX + 8, y, BW - 16, SLOT, 6); ctx.fill();
+      const f = clamp(lv - i);
+      if (f > 0) { ctx.fillStyle = f >= 1 ? tok("--lime") : rgba("--lime", 0.35); ctx.beginPath(); ctx.roundRect(BX + 8, y, (BW - 16) * f, SLOT, 6); ctx.fill(); }
+    }
+    // tokens leaving: each accepted request pulls the top token out to the right
+    for (const e of EV) {
+      if (!e.ok || t < e.t || t > e.t + 0.28) continue;
+      const p = eo((t - e.t) / 0.28), slot = Math.floor(e.after);
+      const y = BY + BH - GAP - (slot + 1) * (SLOT + GAP) + GAP, w0 = (BW - 16) * (1 - p);
+      ctx.fillStyle = rgba("--fg-1", 0.9 * (1 - p)); ctx.beginPath(); ctx.roundRect(BX + 8 + (BW - 16 - w0) / 2, y, w0, SLOT, 6); ctx.fill();
+    }
+    ctx.font = '500 21px "Geist Mono"'; ctx.fillStyle = tok("--fg-4"); ctx.fillText(`+${RATE}/s`, BX + BW + 22, BY + 26);
+    // counter
+    const whole = Math.floor(lv + 1e-6);
+    ctx.font = '600 132px "Geist"'; ctx.fillStyle = whole === 0 ? tok("--fg-5") : tok("--fg-1");
+    ctx.fillText(String(whole), BX + BW + 22, BY + 230);
+    ctx.font = '500 26px "Pretendard"'; ctx.fillStyle = tok("--fg-4"); ctx.fillText(`/ ${CAP} 토큰`, BX + BW + 26, BY + 276);
+
+    // request log: newest on top, each row slides in
+    const done = EV.filter((e) => e.t <= t);
+    ctx.font = '500 21px "Geist Mono"'; ctx.fillStyle = tok("--fg-5");
+    ctx.fillText("T", LX, LY - 18); ctx.fillText(V.unit, LX + 96, LY - 18); ctx.fillText("결과", LX + 250, LY - 18); ctx.fillText("남음", LX + 390, LY - 18);
+    ctx.strokeStyle = tok("--line-2"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(LX, LY - 4); ctx.lineTo(LX + 452, LY - 4); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(LX - 4, LY, 470, ROW * 9); ctx.clip();
+    const newest = done.length ? done[done.length - 1] : null, slide = newest ? 1 - eo((t - newest.t) / 0.16) : 0;
+    for (let k = 0; k < Math.min(10, done.length); k++) {
+      const e = done[done.length - 1 - k], y = LY + 28 + (k - slide) * ROW;
+      const a = (k === 0 ? 1 - slide : 1) * (1 - k * 0.07);
+      ctx.font = '500 22px "Geist Mono"';
+      ctx.fillStyle = rgba(e.ok ? "--fg-2" : "--fg-5", a); ctx.fillText(`${e.t.toFixed(2)}s`, LX, y);
+      ctx.fillText(`#${String(e.n).padStart(2, "0")}`, LX + 96, y);
+      ctx.font = '500 22px "Pretendard"';
+      ctx.fillStyle = e.ok ? rgba("--fg-1", a) : rgba("--error", a); ctx.fillText(e.ok ? "처리" : "거절", LX + 250, y);
+      if (!e.ok) { ctx.strokeStyle = rgba("--fg-5", a); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(LX + 92, y - 8); ctx.lineTo(LX + 170, y - 8); ctx.stroke(); }
+      ctx.font = '500 22px "Geist Mono"'; ctx.fillStyle = rgba("--fg-4", a); ctx.fillText(String(Math.floor(e.after + 1e-6)), LX + 390, y);
+    }
+    ctx.restore();
+    const okN = done.filter((e) => e.ok).length, noN = done.length - okN;
+    ctx.font = '500 21px "Geist Mono"'; ctx.fillStyle = tok("--fg-4");
+    ctx.fillText(`처리 ${okN} · 거절 ${noN}`, LX, LY + ROW * 9 + 30);
+
+    // graph: tokens over time, drawn up to now; request ticks underneath
+    ctx.strokeStyle = tok("--line-2"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(GX, GY); ctx.lineTo(GX, GY + GH); ctx.lineTo(GX + GW, GY + GH); ctx.stroke();
+    ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(GX, GY); ctx.lineTo(GX + GW, GY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '500 18px "Geist Mono"'; ctx.fillStyle = tok("--fg-5"); ctx.fillText("10", GX - 34, GY + 6); ctx.fillText("0", GX - 22, GY + GH + 6);
+    ctx.fillText("0s", GX, GY + GH + 50); ctx.fillText("12s", GX + GW - 36, GY + GH + 50);
+    ctx.strokeStyle = tok("--fg-1"); ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let s = 0; s <= t + 1e-6; s += 1 / 60) {
+      const x = GX + (s / DUR) * GW, y = GY + GH - (levelAt(s) / CAP) * GH;
+      s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const nx = GX + (t / DUR) * GW, ny = GY + GH - (lv / CAP) * GH;
+    ctx.fillStyle = tok("--fg-1"); ctx.beginPath(); ctx.arc(nx, ny, 6, 0, Math.PI * 2); ctx.fill();
+    for (const e of done) {
+      const x = GX + (e.t / DUR) * GW;
+      ctx.fillStyle = e.ok ? tok("--fg-3") : tok("--error"); ctx.fillRect(x - 1.5, GY + GH + 10, 3, e.ok ? 12 : 20);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const fonts = Promise.all([document.fonts.load('600 40px "Pretendard"', PH.map((p) => p[1]).join("") + V.unit + "처리거절결과남음토큰"),
+    document.fonts.load('600 132px "Geist"', "0123456789"), document.fonts.load('500 22px "Geist Mono"', "0123456789.s#T+/·")]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r"], { opacity: 0 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    CHA.sample(tl, 0, DUR, (p) => draw(p * DUR));
+    draw(0);
+    window.__timelines["rx-token-bucket"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

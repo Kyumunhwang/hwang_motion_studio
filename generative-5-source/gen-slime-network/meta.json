@@ -1,0 +1,13 @@
+{
+  "slug": "gen-slime-network",
+  "title_ko": "점균이 찾은 연결 — 4만 에이전트 피자룸 시뮬레이션",
+  "category": "generative",
+  "size": [1080, 830],
+  "duration": 8,
+  "key_at": [0.4, 1.6, 3.2, 5.0, 7.2],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "Six career keywords sit on ink as food sources. At 0.5 s forty thousand Physarum agents (Jones 2010: sense ahead/left/right, turn to the strongest trail, step, deposit; 3×3 diffuse + decay on a 540×415 map, 90 steps/s, seeded) burst out of them; the spray self-organises into tendrils and then into a transport network between the words. From 5.2 s the thick veins turn volt lime and a caption lands.",
+  "how_to_use": "A hook for 'connections find their own way', network effects, how agents or teams self-organise, or any 'from chaos to structure' beat. Vars: nodes (six comma-separated keywords), agents (1,000–80,000), rail_left, rail_right, caption, cap_right.",
+  "vars": ["nodes", "agents", "rail_left", "rail_right", "caption", "cap_right"],
+  "techniques": ["ref:sage-jenson-physarum-2019", "ref:jones-2010-physarum", "agent-based-sim", "trail-diffuse-decay", "food-sources", "seeded-deterministic-sim", "threshold-signal-tint", "seek-safe-sample"]
+}

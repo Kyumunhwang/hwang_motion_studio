@@ -1,0 +1,33 @@
+{
+  "slug": "rx-morph-ui",
+  "title_ko": "끊기지 않는 도형 하나 — UI 상태 10단 모프",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 12,
+  "key_at": [0.5, 2.2, 3.6, 5.0, 6.9, 8.1, 9.7, 10.5],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "One shape on ink, never cut, becomes ten UI states in 12 s: a 실행하기 button is clicked into a loader, a lime check, a toggle that switches on (its knob's leading edge rides a faster spring and stretches), a usage slider the cursor drags (value read from the cursor while held, sprung back on release), tabs with a two-edge stretching indicator, a chart card that draws itself with a hover tooltip, a ⌘K palette that grows, types its query and shows results, a dark toast, and back to the button. Size, corner, colour and the camera zoom are sums of closed-form spring step responses, one per retarget, so every frame is a pure function of t. Content swaps with a short un-blur.",
+  "how_to_use": "Hooks about a whole workflow in one tool, product-flow B-roll, or an intro that shows 'one click does everything'. Vars: button, toggle, meter, tabs (three labels separated by ·), chart, query, toast, rail_left, caption, cap_right.",
+  "vars": [
+    "button",
+    "toggle",
+    "meter",
+    "tabs",
+    "chart",
+    "query",
+    "toast",
+    "rail_left",
+    "caption",
+    "cap_right"
+  ],
+  "techniques": [
+    "ref:prompt-motion-twoclipping-5cba86",
+    "one-shape-never-cut",
+    "summed-closed-form-springs",
+    "two-edge-stretch-indicator",
+    "direct-manipulation-drag",
+    "camera-zoom-per-state",
+    "blur-content-swap",
+    "seek-safe-sample"
+  ]
+}

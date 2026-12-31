@@ -1,0 +1,13 @@
+{
+  "slug": "gen-text-reflow",
+  "title_ko": "공을 피해 다시 흐르는 문단 — 실시간 텍스트 리플로우",
+  "category": "generative",
+  "size": [1080, 830],
+  "duration": 8,
+  "key_at": [0.8, 2.4, 4.0, 5.6, 7.4],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "A Korean paragraph on ink. A cursor grabs a lime 'AI' orb and drags it through the text; every frame the paragraph is laid out again, each 45 px line band cut by the orb's chord into free spans that words fill on both sides, so the copy parts and closes around the orb like water. Canvas measureText with a width cache, no DOM reflow.",
+  "how_to_use": "A hook for 'AI rearranges how work is laid out' or any editorial paragraph that should feel alive. Vars: body (the paragraph), orb (label in the lime orb), rail_left, rail_right, foot_left, foot_right.",
+  "vars": ["body", "orb", "rail_left", "rail_right", "foot_left", "foot_right"],
+  "techniques": ["ref:chenglou-pretext-2026-03", "per-frame-text-layout", "chord-span-carving", "measure-cache", "catmull-rom-drag-path", "seek-safe-sample"]
+}

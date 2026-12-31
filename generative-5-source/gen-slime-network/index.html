@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#cv { position: absolute; inset: 0; width: 1080px; height: 830px; display: block; }
+#rail-l { position: absolute; left: 56px; top: 44px; }
+#rail-r { position: absolute; right: 56px; top: 44px; }
+#cap { position: absolute; left: 56px; right: 56px; bottom: 40px; display: flex; justify-content: space-between; align-items: baseline; }
+#cap-l { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; color: var(--fg-1); }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="gen-slime-network" data-start="0" data-duration="8" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"nodes","type":"string","label":"six keywords, comma-separated","default":"질문,리서치,초안,자동화,검증,커리어"},{"id":"agents","type":"number","label":"agent count","default":80000},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · PHYSARUM SIMULATION"},{"id":"rail_right","type":"string","label":"rail_right","default":"80,000 AGENTS · NO MAP"},{"id":"caption","type":"string","label":"caption","default":"지도 없이도 연결은 스스로 길을 찾습니다"},{"id":"cap_right","type":"string","label":"cap_right","default":"SENSE → TURN → MOVE → DEPOSIT"}]'>
+  <canvas id="cv" width="1080" height="830"></canvas>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+  <div id="cap"><span id="cap-l"></span><span class="t-rail" id="cap-r"></span></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ nodes: "질문,리서치,초안,자동화,검증,커리어", agents: 80000, rail_left: "CHA · PHYSARUM SIMULATION",
+    rail_right: "80,000 AGENTS · NO MAP", caption: "지도 없이도 연결은 스스로 길을 찾습니다", cap_right: "SENSE → TURN → MOVE → DEPOSIT" });
+  const $ = (id) => document.getElementById(id);
+  $("rail-l").textContent = V.rail_left; $("rail-r").textContent = V.rail_right;
+  $("cap-l").textContent = V.caption; $("cap-r").textContent = V.cap_right;
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const W = 1080, H = 830, GW = 360, GH = 277, S = 3; // the trail map runs at half resolution
+  const names = String(V.nodes).split(",").map((s) => s.trim()).filter(Boolean).slice(0, 6);
+  // node layout in canvas px (label side: 1 = right, -1 = left)
+  const SPOTS = [[190, 250, 1], [470, 170, 1], [820, 220, -1], [905, 500, -1], [610, 625, 1], [235, 560, 1]];
+  const NODES = names.map((n, i) => ({ name: n, x: SPOTS[i][0], y: SPOTS[i][1], side: SPOTS[i][2] }));
+
+  // ---- Jones (2010) physarum: sense ahead/left/right, turn toward the strongest, step, deposit
+  const N = Math.max(1000, Math.min(80000, Number(V.agents) || 80000));
+  const SA = 0.45, RA = 0.45, SO = 6, STEP = 0.8, DEP = 1.0, DECAY = 0.86, FOOD = 40;
+  const SPS = 55, T0 = 0.5; // simulation steps per second, start time
+  const ax = new Float32Array(N), ay = new Float32Array(N), ah = new Float32Array(N);
+  let trail = new Float32Array(GW * GH), tmp = new Float32Array(GW * GH);
+  let stepCount = -1, rs = CHA.rng(1);
+  function reset() {
+    const rnd = CHA.rng(20261009);
+    for (let i = 0; i < N; i++) {
+      // spawn as noise over the whole field; the network condenses out of it
+      ax[i] = 2 + rnd() * (GW - 4); ay[i] = 2 + rnd() * (GH - 4); ah[i] = rnd() * Math.PI * 2;
+    }
+    trail.fill(0); stepCount = 0; rs = CHA.rng(77);
+  }
+  // nutrient field: each keyword diffuses food far beyond its spot, so the network threads between them
+  const NUT = new Float32Array(GW * GH);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    let f = 0;
+    for (const nd of NODES) { const d = Math.hypot(x - nd.x / S, y - nd.y / S); f += Math.exp(-d / 34); }
+    NUT[y * GW + x] = f * 9;
+  }
+  const at = (x, y) => {
+    const ix = x | 0, iy = y | 0;
+    if (ix < 0 || iy < 0 || ix >= GW || iy >= GH) return 0;
+    const i = iy * GW + ix;
+    return trail[i] + NUT[i];
+  };
+  function step() {
+    for (let i = 0; i < N; i++) {
+      const x = ax[i], y = ay[i], h = ah[i];
+      const f = at(x + Math.cos(h) * SO, y + Math.sin(h) * SO);
+      const l = at(x + Math.cos(h - SA) * SO, y + Math.sin(h - SA) * SO);
+      const r = at(x + Math.cos(h + SA) * SO, y + Math.sin(h + SA) * SO);
+      let nh = h;
+      const k = RA * (0.5 + rs()); // seeded jitter keeps headings from locking to the grid
+      if (f > l && f > r) nh = h + (rs() - 0.5) * 0.08;
+      else if (f < l && f < r) nh = h + (rs() < 0.5 ? k : -k);
+      else if (l > r) nh = h - k;
+      else nh = h + k;
+      let nx = x + Math.cos(nh) * STEP, ny = y + Math.sin(nh) * STEP;
+      if (nx < 1 || ny < 1 || nx >= GW - 1 || ny >= GH - 1) { nh = rs() * Math.PI * 2; nx = x; ny = y; }
+      ax[i] = nx; ay[i] = ny; ah[i] = nh;
+      trail[(ny | 0) * GW + (nx | 0)] += DEP;
+    }
+    // food keeps feeding the network at each node
+    for (const nd of NODES) {
+      const cx = nd.x / S | 0, cy = nd.y / S | 0;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 9) trail[(cy + dy) * GW + cx + dx] += FOOD;
+    }
+    // 3×3 box diffuse + decay (separable)
+    for (let y = 0; y < GH; y++) {
+      const o = y * GW;
+      for (let x = 0; x < GW; x++) tmp[o + x] = (trail[o + Math.max(0, x - 1)] + trail[o + x] + trail[o + Math.min(GW - 1, x + 1)]) / 3;
+    }
+    for (let y = 0; y < GH; y++) {
+      const up = Math.max(0, y - 1) * GW, dn = Math.min(GH - 1, y + 1) * GW, o = y * GW;
+      for (let x = 0; x < GW; x++) trail[o + x] = (tmp[up + x] + tmp[o + x] + tmp[dn + x]) / 3 * DECAY;
+    }
+    stepCount++;
+  }
+  function advanceTo(n) {
+    if (stepCount < 0 || n < stepCount) reset();
+    while (stepCount < n) step();
+  }
+
+  const EDGE = new Float32Array(GH), EDGEX = new Float32Array(GW);
+  for (let y = 0; y < GH; y++) { const py = y * S; EDGE[y] = Math.min(1, Math.max(0, (py - 78) / 70)) * Math.min(1, Math.max(0, (742 - py) / 70)); }
+  for (let x = 0; x < GW; x++) { const px = x * S; EDGEX[x] = Math.min(1, Math.max(0, (px - 20) / 60)) * Math.min(1, Math.max(0, (1060 - px) / 60)); }
+  const off = document.createElement("canvas"); off.width = GW; off.height = GH;
+  const octx = off.getContext("2d"); const img = octx.createImageData(GW, GH);
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // brand colours come from the tokens (any brand pack re-skins the canvas too)
+  const RGB = (name) => { const h = CHA.token(name).replace("#", ""); const n = Number.parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  function draw(t) {
+    advanceTo(Math.max(0, Math.floor((t - T0) * SPS)));
+    const lime = smooth(5.2, 6.4, t); // the network turns into the one lime signal
+    const ink = RGB("--ink"), fg = RGB("--fg-1"), lm = RGB("--lime");
+    const d = img.data, fade = smooth(T0, T0 + 0.45, t); // the spawned field fades up instead of popping
+    for (let i = 0, p = 0; i < trail.length; i++, p += 4) {
+      const gx = i % GW, gy = (i / GW) | 0;
+      // a quiet frame: the field fades out under the rails, the caption and the side margins
+      const v = trail[i] * EDGE[gy] * EDGEX[gx];
+      const b = (1 - Math.exp(-v / 9)) * fade; // tone map
+      const g = 0.88 * b * (1 - 0.55 * lime);
+      // only the thick veins take the lime
+      const m = lime * smooth(0.7, 0.93, b);
+      for (let c = 0; c < 3; c++) { const v = ink[c] + (fg[c] - ink[c]) * g; d[p + c] = v + (lm[c] - v) * m; }
+      d[p + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, W, H);
+    // nodes + labels
+    ctx.font = "500 28px Pretendard"; ctx.textBaseline = "middle";
+    NODES.forEach((nd, i) => {
+      const a = smooth(0.1 + i * 0.07, 0.45 + i * 0.07, t);
+      if (a <= 0) return;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = CHA.token("--ink"); ctx.beginPath(); ctx.arc(nd.x, nd.y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = CHA.token("--fg-1"); ctx.stroke();
+      ctx.fillStyle = CHA.token("--fg-1"); ctx.beginPath(); ctx.arc(nd.x, nd.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      const tw = ctx.measureText(nd.name).width, lx = nd.side > 0 ? nd.x + 22 : nd.x - 22 - tw;
+      ctx.fillStyle = CHA.rgba("--ink", 0.72); ctx.fillRect(lx - 8, nd.y - 20, tw + 16, 40);
+      ctx.fillStyle = CHA.token("--fg-1"); ctx.fillText(nd.name, lx, nd.y + 1);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  const fonts = Promise.all([document.fonts.load("500 28px Pretendard", names.join("")), document.fonts.load('500 30px "Pretendard"', V.caption),
+    document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r"], { opacity: 0 });
+    gsap.set("#cap", { opacity: 0, y: 14 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    tl.to("#cap", { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 5.6);
+    CHA.sample(tl, 0, 8, (p) => draw(CHA.lerp(0, 8, p)));
+    draw(0);
+    window.__timelines["gen-slime-network"] = tl;
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "slug": "gen-liquid-glass",
+  "title_ko": "리퀴드 글래스 — 두 물방울이 합쳐져 렌즈가 되는 굴절 셰이더",
+  "category": "generative",
+  "size": [1080, 830],
+  "duration": 8,
+  "key_at": [1.2, 2.8, 4.2, 5.6, 7.2],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "An editorial poster (AI-NATIVE, a Korean line with one lime highlighter, a fine grid) is a texture; a WebGL fragment shader draws two glass droplets on top as signed distance fields — a circle and a rounded slab — joined with a smooth minimum so they bridge and merge like liquid. Inside the bezel the surface normal bends the poster (refraction), R/G/B sample at slightly different offsets (dispersion), the merged lens magnifies 1.22× toward its centre, a contact shadow sits under the glass, a rim light and a slow specular sweep finish it. The merged drop stretches into a wide capsule lens over the headline.",
+  "how_to_use": "A premium hook or end card in the iOS 26 'Liquid Glass' language: reveal a headline through a lens, or let two ideas merge into one. Vars: big (Latin headline, auto-fit), ko (Korean line), mark (the part of ko that gets the lime highlighter), rail_left, rail_right.",
+  "vars": ["big", "ko", "mark", "rail_left", "rail_right"],
+  "techniques": ["ref:apple-liquid-glass-2025", "ref:liquidgl-webgl", "webgl-fragment-shader", "sdf-smooth-union", "bezel-refraction", "chromatic-dispersion", "contact-shadow", "specular-sweep", "seek-safe-sample"]
+}

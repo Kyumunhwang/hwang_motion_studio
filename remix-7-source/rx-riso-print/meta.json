@@ -1,0 +1,21 @@
+{
+  "slug": "rx-riso-print",
+  "title_ko": "판이 맞는 순간 — 2도 리소그래프 인쇄",
+  "category": "remix",
+  "size": [1080, 830],
+  "duration": 10,
+  "key_at": [1.0, 2.3, 4.2, 5.4, 7.6],
+  "uses": ["shorts", "ad", "longform", "web"],
+  "what": "A two-ink risograph print on paper, computed every frame. Pass 1 feeds through the drum top to bottom: the volt plate (a sphere as a 15° halftone screen plus an overprint of line 1) and then the black plate (line 1 and the sphere's shading as a 45° screen lit from the bottom left), each misregistered by a few millimetres and rotated, so the type shows a volt ghost and the registration marks double. At 2.6 s both plates slide into register and the line sharpens; pass 2 prints line 2 the same way and locks at 6.9 s. Plates multiply over a seeded paper-fibre texture and carry a seeded ink-starvation mask (speckle and roller streaks). A readout counts the offset in millimetres down to IN REGISTER; the caption lands at 7.1 s.",
+  "how_to_use": "A hook about craft, consistency or getting the details to line up; a printed, tactile variation inside the clean brand. Vars: line_1 and line_2 (short, auto-fit to 900 px), caption, rail_left, rail_right.",
+  "vars": ["line_1", "line_2", "caption", "rail_left", "rail_right"],
+  "techniques": [
+    "ref:prompt-motion-rneayan-474bcf",
+    "rotated-halftone-screen",
+    "two-ink-multiply-overprint",
+    "misregistration-to-register",
+    "seeded-ink-starvation-mask",
+    "drum-feed-reveal",
+    "seek-safe-sample"
+  ]
+}

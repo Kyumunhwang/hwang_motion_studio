@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=830" />
+<link rel="stylesheet" href="brand/cha.css" />
+<script src="brand/gsap.min.js"></script>
+<script src="brand/cha-motion.js"></script>
+<style>
+#stage { width: 1080px; height: 830px; }
+#cv { position: absolute; inset: 0; width: 1080px; height: 830px; display: block; }
+#rail-l { position: absolute; left: 96px; top: 52px; }
+#rail-r { position: absolute; right: 96px; top: 52px; }
+#foot { position: absolute; left: 96px; right: 96px; bottom: 40px; display: flex; justify-content: space-between; align-items: baseline; }
+#foot-l { font-family: var(--sans); letter-spacing: -0.01em; font-size: 24px; color: var(--fg-2); text-transform: none; }
+</style>
+</head>
+<body>
+<div id="stage" class="cha" data-composition-id="gen-text-reflow" data-start="0" data-duration="8" data-width="1080" data-height="830"
+  data-composition-variables='[{"id":"body","type":"string","label":"paragraph (wraps around the orb)","default":"AI 네이티브로 일한다는 것은 도구를 하나 더 배우는 일이 아닙니다. 일의 모양을 처음부터 다시 짜는 일입니다. 리서치는 질문을 던지는 순간 시작되고, 초안은 생각을 말로 옮기는 동안 완성됩니다. 반복 업무는 에이전트가 맡고, 사람에게는 무엇을 만들지 고르는 판단과 결과가 맞는지 확인하는 눈이 남습니다. 그래서 커리어의 중심도 옮겨 갑니다. 얼마나 많이 아는지가 아니라 어떤 질문을 던지고, 어떤 맥락을 건네고, 어디에서 멈출지 아는지가 실력이 됩니다. 문단이 공을 피해 다시 흐르듯, 일도 AI를 중심으로 다시 배열됩니다. 바뀌는 것은 문장이 아니라 배치입니다. 같은 하루, 같은 사람, 같은 책상이어도 무엇을 맡기고 무엇을 붙잡을지에 따라 결과의 모양은 완전히 달라집니다. 도구는 매달 바뀌지만, 일을 다시 배열하는 감각은 한 번 익히면 오래 남습니다. 그 감각을 먼저 가진 사람이 다음 커리어의 문을 엽니다."},{"id":"orb","type":"string","label":"orb label","default":"AI"},{"id":"rail_left","type":"string","label":"rail_left","default":"CHA · LIVE TEXT LAYOUT"},{"id":"rail_right","type":"string","label":"rail_right","default":"NO DOM REFLOW"},{"id":"foot_left","type":"string","label":"foot_left","default":"일의 모양이 다시 짜입니다"},{"id":"foot_right","type":"string","label":"foot_right","default":"RE-LAID OUT EVERY FRAME"}]'>
+  <canvas id="cv" width="1080" height="830"></canvas>
+  <div class="t-rail" id="rail-l"></div>
+  <div class="t-rail" id="rail-r"></div>
+  <div id="foot"><span class="t-rail" id="foot-l"></span><span class="t-rail" id="foot-r"></span></div>
+</div>
+<script>
+(() => {
+  const V = CHA.vars({ body: "", orb: "AI", rail_left: "CHA · LIVE TEXT LAYOUT", rail_right: "NO DOM REFLOW", foot_left: "일의 모양이 다시 짜입니다", foot_right: "RE-LAID OUT EVERY FRAME" });
+  if (!V.body) V.body = JSON.parse(document.getElementById("stage").dataset.compositionVariables)[0].default;
+  const $ = (id) => document.getElementById(id);
+  $("rail-l").textContent = V.rail_left; $("rail-r").textContent = V.rail_right;
+  $("foot-l").textContent = V.foot_left; $("foot-r").textContent = V.foot_right;
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const W = 1080, H = 830;
+  // the column: thin guide rules frame it, lines are laid out inside
+  const COL = { l: 96, r: 984, top: 132, bottom: 740 }, FS = 32, LH = 50, PAD = 22;
+  const FONT = `500 ${FS}px Pretendard`;
+  const words = V.body.split(/\s+/).filter(Boolean);
+  const widths = new Map();
+  const wOf = (w) => { let v = widths.get(w); if (v === undefined) { v = ctx.measureText(w).width; widths.set(w, v); } return v; };
+  let SPACE = 8;
+
+  // orb path: keyframes (time, x, y, r), Catmull-Rom between them
+  const K = [[1.0, 820, 470, 0], [1.35, 820, 470, 96], [2.2, 700, 330, 104], [3.1, 430, 300, 120], [3.9, 300, 520, 128],
+    [4.7, 540, 600, 116], [5.5, 760, 420, 132], [6.3, 610, 380, 150], [8.0, 600, 386, 150]];
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  function orbAt(t) {
+    if (t <= K[0][0]) return { x: K[0][1], y: K[0][2], r: 0 };
+    if (t >= K[K.length - 1][0]) { const k = K[K.length - 1]; return { x: k[1], y: k[2] + Math.sin((t - 6.3) * 2.4) * 4, r: k[3] }; }
+    let i = 0; while (K[i + 1][0] < t) i++;
+    const p0 = K[Math.max(0, i - 1)], p1 = K[i], p2 = K[i + 1], p3 = K[Math.min(K.length - 1, i + 2)];
+    let u = (t - p1[0]) / (p2[0] - p1[0]);
+    if (i === 0) u = ease(u); // the pop-in decelerates
+    if (i === K.length - 3) u = 1 - Math.pow(1 - u, 2); // the release settles
+    const cr = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+    let r = cr(p0[3], p1[3], p2[3], p3[3]);
+    if (i === 0) r = 96 * (1 + 0.18 * Math.sin(Math.PI * u)) * u; // slight overshoot on the pop
+    return { x: cr(p0[1], p1[1], p2[1], p3[1]), y: cr(p0[2], p1[2], p2[2], p3[2]), r: Math.max(0, r) };
+  }
+  // cursor: walks in, grabs the orb at 1.0s, drags it, lets go at 6.3s and drifts away
+  function cursorAt(t, o) {
+    if (t < 1.0) { const u = ease(Math.max(0, (t - 0.25) / 0.75)); return { x: 1120 + (o.x + 18 - 1120) * u, y: 900 + (o.y + 22 - 900) * u, down: false, a: Math.min(1, Math.max(0, (t - 0.25) / 0.3)) }; }
+    if (t < 6.3) return { x: o.x + 18, y: o.y + 22, down: true, a: 1 };
+    const u = ease(Math.min(1, (t - 6.3) / 1.0));
+    return { x: o.x + 18 + 150 * u, y: o.y + 22 + 120 * u, down: false, a: 1 - Math.min(1, Math.max(0, (t - 6.9) / 0.6)) };
+  }
+
+  // lay out the paragraph line by line: each line band is cut by the orb's chord into free spans; words fill the spans
+  function layout(o, reveal) {
+    const out = [];
+    let wi = 0;
+    for (let y = COL.top; y + LH <= COL.bottom && wi < words.length; y += LH) {
+      let spans = [[COL.l, COL.r]];
+      if (o.r > 1) {
+        // widest chord over the band [y, y+LH] (the band edge nearest the centre)
+        const cy = Math.min(Math.max(o.y, y), y + LH), dy = Math.abs(cy - o.y), R = o.r + PAD;
+        if (dy < R) {
+          const dx = Math.sqrt(R * R - dy * dy);
+          spans = [[COL.l, o.x - dx], [o.x + dx, COL.r]].filter(([a, b]) => b - a > 70);
+        }
+      }
+      for (const [a, b] of spans) {
+        let x = a; const line = [];
+        while (wi < words.length) {
+          const w = wOf(words[wi]);
+          if (line.length && x + w > b) break;
+          if (!line.length && w > b - a) { wi++; continue; }
+          line.push([words[wi], x]); x += w + SPACE; wi++;
+        }
+        for (const [w, wx] of line) out.push([w, wx, y]);
+      }
+    }
+    return out;
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = CHA.token("--ink"); ctx.fillRect(0, 0, W, H);
+    // guide rules
+    const g = Math.min(1, t / 0.5);
+    ctx.fillStyle = CHA.token("--line-1");
+    ctx.fillRect(COL.l, 104, (COL.r - COL.l) * g, 1);
+    ctx.fillRect(COL.l, 768, (COL.r - COL.l) * g, 1);
+    const o = orbAt(t);
+    ctx.font = FONT; ctx.textBaseline = "alphabetic";
+    const placed = layout(o, 1);
+    // words appear line by line in the first 0.9s (stagger by y)
+    for (let i = 0; i < placed.length; i++) {
+      const [w, x, y] = placed[i];
+      let a = Math.min(1, Math.max(0, (t - 0.12 - (y - COL.top) / LH * 0.055) / 0.35));
+      if (y + 2 * LH > COL.bottom) a *= 0.45;
+      if (a <= 0) continue;
+      const near = o.r > 1 ? Math.hypot(x + wOf(w) / 2 - o.x, y + LH / 2 - o.y) : 1e9;
+      // the words that hug the orb read a step brighter
+      ctx.fillStyle = near < o.r + 150 ? CHA.token("--fg-1") : CHA.token("--fg-3");
+      ctx.globalAlpha = a;
+      ctx.fillText(w, x, y + LH * 0.72 + (1 - a) * 10);
+    }
+    ctx.globalAlpha = 1;
+    // the orb: the one lime signal
+    if (o.r > 0.5) {
+      ctx.fillStyle = CHA.token("--lime");
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = CHA.token("--lime-ink");
+      ctx.font = `600 ${Math.round(o.r * 0.62)}px Geist`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(V.orb, o.x, o.y + o.r * 0.03);
+      ctx.textAlign = "left";
+    }
+    // cursor
+    const c = cursorAt(t, o);
+    if (c.a > 0) {
+      ctx.save(); ctx.globalAlpha = c.a; ctx.translate(c.x, c.y);
+      if (c.down) ctx.scale(0.9, 0.9);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 34); ctx.lineTo(9, 26); ctx.lineTo(16, 41); ctx.lineTo(22, 38); ctx.lineTo(15, 23); ctx.lineTo(26, 23); ctx.closePath();
+      ctx.fillStyle = CHA.token("--fg-1"); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CHA.token("--ink"); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const fonts = Promise.all([document.fonts.load(FONT, "가나다"), document.fonts.load('600 60px "Geist"', "AI"),
+    document.fonts.load('500 21px "Geist Mono"')]).then(() => document.fonts.ready);
+  fonts.then(() => {
+    ctx.font = FONT; SPACE = ctx.measureText(" ").width + 1;
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#rail-l", "#rail-r", "#foot"], { opacity: 0 });
+    tl.to(["#rail-l", "#rail-r"], { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.05);
+    tl.to("#foot", { opacity: 1, duration: 0.5, ease: "power2.out" }, 6.4);
+    CHA.sample(tl, 0, 8, (p) => draw(CHA.lerp(0, 8, p)));
+    draw(0);
+    window.__timelines["gen-text-reflow"] = tl;
+  });
+})();
+</script>
+</body>
+</html>
