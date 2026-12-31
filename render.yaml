@@ -2,7 +2,7 @@ services:
   - type: web
     name: hwang-motion-studio
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /healthz
     envVars:
       - key: GEMINI_API_KEY
